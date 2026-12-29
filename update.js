@@ -1,4 +1,4 @@
-//v:4.4
+//v:4.5
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -53,4 +53,79 @@
       addEventListener("keyup", up, true);
     } catch (e) {}
   }, 8000);
+})();
+;
+(function(){
+var apply=function(){
+  // قوفڵی منداڵان + بیرهێنانەوەی دوا کەناڵ و پۆل
+  var last=null; try{last=JSON.parse(localStorage.dlast||"null")}catch(e){}
+  var old=tune;
+  tune=function(n){ old(n); unlocked=false;
+    try{localStorage.dlast=JSON.stringify({u:ch[cur].url,n:ch[cur].name,c:cats[cat]})}catch(e){} };
+  if(last){ var tries=0, t=setInterval(function(){
+    var i=ch.findIndex(function(c){return c.url===last.u&&c.name===last.n});
+    if(i>=0){ clearInterval(t); var k=cats.indexOf(last.c); if(k>=0)cat=k; if(!isLocked(ch[i]))tune(i); }
+    else if(++tries>40) clearInterval(t);
+  },250); }
+
+  var css=document.createElement("style");
+  css.textContent=
+   "#list .it sup{font:700 .6em sans-serif;vertical-align:super;background:none!important;border:0!important;padding:0 0 0 2px!important;color:inherit!important}"+
+   "#list .it sup:empty{display:none}"+
+   "#list .qb i:not(.y),#info .qb i:not(.y){display:none!important}"+
+   "#tv .noq .qb i,#tv .noq .qb .res{display:none!important}"+
+   "#list .lsq,#list .lsq>div{width:100%;box-sizing:border-box}"+
+   "#list .lsq .sb>span:nth-of-type(1){flex:1}#list .lsq .sb>span:nth-of-type(1)>i{flex:1;width:auto!important}"+
+   "#list .lsq .nq:not(.nq37) i{flex:1;width:auto}"+
+   "#list .cbar{flex:none;margin:4px 0}#list .cbar button.foc{outline:4px solid #fff;transform:scale(1.08)}"+
+   "#dtool{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;background:#000a;color:#fff;border-radius:20px;padding:4px 14px;font-size:14px;white-space:nowrap}";
+  document.head.appendChild(css);
+  var tool=document.createElement("div"); tool.id="dtool"; $("tv").appendChild(tool);
+  var days=["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"];
+  var clockTool=function(){
+    var d=new Date(), w="";
+    try{ if(wx&&wx.d) w=" · 🌡 "+Math.round(wx.d.current.temperature_2m)+"°" }catch(e){}
+    tool.textContent=days[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+" · "+(d.getHours()%12||12)+":"+String(d.getMinutes()).padStart(2,"0")+w;
+    tool.style.display=(view==="list"||view==="info")?"":"none";
+  };
+  setInterval(clockTool,1000);
+  var wxGet=function(){ try{loadWx()}catch(e){} }; wxGet(); setInterval(wxGet,1800000);
+
+  var bar=-1;
+  var real=function(c){ return (c&&S.q&&S.q[c.url])||"" };
+  var paint=function(){
+    var b=document.querySelectorAll("#list .cbar button");
+    b.forEach(function(x,i){x.classList.toggle("foc",i===bar)});
+  };
+  var d0=draw;
+  draw=function(){
+    d0(); clockTool();
+    if(view!=="list"&&view!=="info"){bar=-1;return}
+    var box=$(view); box.classList.toggle("noq",!real(ch[cur]));
+    if(view!=="list"){bar=-1;return}
+    var l=shown();
+    box.querySelectorAll(".items .it[data-i]").forEach(function(r){
+      var s=r.querySelector("sup"), c=l[+r.dataset.i]; if(s)s.textContent=real(c);
+    });
+    var q=$("q"), cb=box.querySelector(".cbar"); if(q&&cb)q.after(cb);
+    paint();
+  };
+  var k0=key;
+  key=function(k){
+    if(view==="list"){
+      var b=document.querySelectorAll("#list .cbar button");
+      var editing=document.querySelector('#list .cbar [data-key="Up"]');
+      if(bar>=0){
+        if(k==="Left"||k==="Right"){ bar=(bar+(k==="Left"?1:-1)+b.length)%b.length; return paint() }
+        if(k==="OK"){ var x=b[bar].dataset.key; bar=-1; return k0(x) }
+        if(k==="Down"||k==="Back"){ bar=-1; return paint() }
+        if(k==="Up") return;
+        bar=-1;
+      } else if(k==="Up"&&sel===0&&!editing&&b.length){ bar=0; return paint() }
+    }
+    return k0(k);
+  };
+  draw();
+};
+if(document.readyState==="complete") apply(); else addEventListener("load",apply);
 })();
