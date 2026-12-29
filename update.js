@@ -1,4 +1,4 @@
-//v:2.1
+//v:2.2
 setTimeout(async () => {
   try {
     const n = items.length, html = views.upd();
@@ -52,3 +52,17 @@ setTimeout(async () => {
     addEventListener("keyup", onUp, true);
   } catch (e) {}
 }, 5000);
+// restart a live channel when the picture has stopped receiving data
+(() => {
+  if (!window.Native || !Native.rx) return;
+  let last = -1, key = "", idle = 0, tries = 0;
+  setInterval(() => {
+    const c = ch[cur], rx = +Native.rx();
+    const live = c && c.url && !/\/movie\/|\/series\/|\.(mp4|mkv|avi)(\?|$)/i.test(c.url) && (view == "info" || view == "full") && document.documentElement.classList.contains("nv");
+    if (!live || rx < 0 || c.url != key) { key = c ? c.url : ""; last = rx; idle = 0; tries = 0; return; }
+    const got = rx - last; last = rx;
+    if (got > 30000) { idle = 0; if (got > 200000) tries = 0; return; }
+    idle += 5;
+    if (idle >= 20 && tries < 3) { idle = 0; tries++; toast("دووبارە پەیوەست دەبێتەوە…"); tune(cur); }
+  }, 5000);
+})();
