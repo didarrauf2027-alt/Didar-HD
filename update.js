@@ -1,4 +1,4 @@
-//v:10.17
+//v:10.18
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1645,4 +1645,17 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     draw = function () { const r = d0.apply(this, arguments); apply(); return r; };
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+;
+
+// 10.18: tuning بێ ڕەنگی مۆر، لە ناوەڕاستی شاشە
+(() => {
+  const T = "#tv".repeat(20) + " #tune";
+  const c = document.createElement("style");
+  c.textContent = T + "{background:#000!important;justify-content:center!important;padding:0 0 60px!important}" +
+    T + "::before," + T + "::after," + T + " .w::before," + T + " .w::after{display:none!important;content:none!important;background:none!important}" +
+    T + " .w," + T + " .w img{box-shadow:none!important;filter:none!important}";
+  const keep = () => { if (document.body && document.body.lastElementChild !== c) document.body.appendChild(c); };
+  keep();
+  setInterval(keep, 1000);
 })();
