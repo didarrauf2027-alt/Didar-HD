@@ -1,4 +1,4 @@
-//v:10.12
+//v:10.13
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1602,6 +1602,38 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       }
       return r;
     };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 10.13: the nine channel strip styles work again, on the same glass strip; the plain glass look is the default
+(() => {
+  const X = "#tv#tv#tv#tv#tv#tv #info#info#info#info#info#info";
+  const css = document.createElement("style");
+  css.textContent = BARS.map(([, a, b], i) => {
+    const t = X + '[data-gl="' + i + '"]';
+    // the light style needs dark text to stay readable
+    const light = a === "#f5f7fb";
+    return t + "{background:linear-gradient(135deg," + (light ? "#ffffffe6,#f5f7fbd9 45%,#e2e8f0d9" : b + "66," + a + "b3 45%," + a + "8c") +
+      ")!important;border:2px solid " + b + "!important}" +
+      (light ? t + " *:not(img):not(u):not(kbd):not(.gyear){color:#111827!important;text-shadow:none!important}" + t + " .bd s{border-color:#64748b!important}" : "");
+  }).join("");
+  const apply = () => {
+    const e = $("info");
+    if (S.gl >= 0) e.dataset.gl = S.gl; else delete e.dataset.gl;
+  };
+  const pick = (i) => () => { S.gl = i; save(); apply(); go("info"); };
+  const icon = (a, b) => '<i style="display:block;width:64px;height:24px;border-radius:7px;background:' + a + ";border:3px solid " + b + '"></i>';
+  const menu = () => head("ستایلی شریتی کەناڵ") +
+    item(icon("#94a3b855", "#ffffff"), "بنەڕەت (شووشەیی)", S.gl >= 0 ? "" : "✓", pick(-1)) +
+    BARS.map(([name, a, b], i) => item(icon(a, b), name, S.gl === i ? "✓" : "", pick(i))).join("") +
+    item("↩", "گەڕانەوە", "", () => back());
+  const run = () => {
+    document.head.appendChild(css);
+    views.bars = views.bgs = views.bgstyle = menu;
+    apply();
+    const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); apply(); return r; };
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
