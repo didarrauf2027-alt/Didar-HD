@@ -1,4 +1,4 @@
-//v:6.3
+//v:6.7
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -196,7 +196,7 @@ draw=function(){
  if(!on||view!=="list")return;
  var q=$("q"),cb=document.querySelector("#list .cbar");if(q&&cb)q.before(cb);
  document.querySelectorAll("#list [data-cat]").forEach(function(b){var s=+b.dataset.cat,n=cats[(cat+s+cats.length)%cats.length];b.textContent=s<0?"‹ "+n:n+" ›"});
- var l=shown();document.querySelectorAll("#list .items .it[data-i]").forEach(function(r){var s=r.querySelector("sup"),x=l[+r.dataset.i],v=ql(x)||"؟";if(!x||r.querySelector(".d5q"))return;var e=document.createElement("span");e.className="d5q "+v;e.textContent=v;r.appendChild(e);if(s&&v!=="؟")s.textContent=v});
+ var l=shown();document.querySelectorAll("#list .items .it[data-i]").forEach(function(r){var s=r.querySelector("sup"),x=l[+r.dataset.i],v=ql(x)||"HD";if(!x||r.querySelector(".d5q"))return;var e=document.createElement("span");e.className="d5q "+v;e.textContent=v;r.appendChild(e);if(s)s.textContent=v});
  foot();
 };
 setInterval(function(){var on=$("tv").classList.contains("d5");paintInfo(on);if(on&&view==="list")foot()},1000);
@@ -595,3 +595,64 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
 })();
 
 (()=>{const c=document.createElement("style");c.textContent="#tv.d5 #list .d5q.FHD{color:#ffe033}#tv.d5 #list .d5q.HD{color:#7dd3fc}#tv.d5 #list .d5q.SD{color:#cbd5e1}#tv.d5 #list .d5q.\\34 K{color:#ff8ad8}#tv.d5 #list .d5q.؟{color:#ffffff80}";document.head.appendChild(c)})();
+
+
+// 6.6: گەڕانی کەناڵ بە کۆنترۆڵ: لە کەناڵی یەکەم ▲ بچۆ سەر گەڕان، OK کیبۆرد دەکاتەوە
+(() => {
+  const run = () => {
+    let on = false;
+    const mark = () => {
+      const q = $("q");
+      if (!q) return;
+      q.style.setProperty("outline", on ? "4px solid #fff" : "none", "important");
+      q.style.setProperty("box-shadow", on ? "0 0 16px #ffe033" : "none", "important");
+    };
+    const openKb = () => {
+      const q = $("q");
+      if (!q) return;
+      if (window.oskOpen) {
+        window.oskOpen(q);
+        // ناوی کەناڵەکان زۆربەیان ئینگلیزین
+        const en = [...document.querySelectorAll("#osk button")].find((b) => b.textContent === "English");
+        if (en) en.click();
+      } else { q.focus(); if (window.Native) Native.kb(); }
+    };
+    const k6 = key;
+    key = function (k) {
+      if (view !== "list" || document.getElementById("osk")) { on = false; return k6(k); }
+      const bar = !!document.querySelector("#list .cbar button.foc");
+      if (on) {
+        if (k === "OK") { on = false; mark(); return openKb(); }
+        if (k === "Down" || k === "Back") { on = false; return mark(); }
+        if (k === "Up") { on = false; mark(); return k6(k); }
+        if (k === "Left" || k === "Right") return;
+        on = false;
+      } else if (k === "Up" && sel === 0 && !bar) { on = true; return mark(); }
+      else if (k === "Down" && bar) { k6(k); on = true; return mark(); }
+      return k6(k);
+    };
+    const d6 = draw;
+    draw = function () { d6.apply(this, arguments); mark(); };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 6.7: ڕەنگی لیست و شریت وەک یەک و بنەڕەت + دەنگ تەنها بە دەنگی تیڤی
+(() => {
+  const c = document.createElement("style");
+  c.textContent =
+    "#tv#tv.d5:not([data-roy]) #info#info#info,#tv#tv.d5[data-roy='0'] #info#info#info{background:#161b26!important;border:2px solid #ffffff40!important}" +
+    "#tv#tv.d5 #info#info#info:after{content:'';position:absolute;left:20px;right:20px;top:0;height:4px;border-radius:4px;pointer-events:none;background:linear-gradient(90deg,#ff3df2,#ffe033,#35e0ff)}";
+  document.head.appendChild(c);
+  const run = () => {
+    if (!S.def67) { S.def67 = 1; S.ls = 90; S.roy = 0; }
+    $("tv").dataset.roy = S.roy || 0;
+    // دەنگی ناو ئەپ هەمیشە تەواوە؛ دوگمەی دەنگی ڕیمۆتی تیڤی کۆنترۆڵی دەکات
+    S.vol = 100;
+    vol = function () {};
+    $("vid").volume = 1;
+    if (window.Native) Native.volume(100);
+    save(); skin(); draw();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
