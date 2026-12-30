@@ -1,4 +1,4 @@
-//v:5.2
+//v:5.8
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -336,4 +336,148 @@ draw=function(){
 draw();
 };
 if(document.readyState==="complete") run(); else addEventListener("load",run);
+})();
+
+// 5.3: keep the S/Q and clock panel on screen, and remove the LED line on the selected row
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "#tv #list#list#list .items .it.it.it.on:not(.mv){background:#ffffff30!important}";
+  document.head.appendChild(css);
+  let last = null;
+  new MutationObserver(() => {
+    const sq = document.getElementById("sq");
+    if (!sq || !document.getElementById("tv").classList.contains("d5")) return;
+    const f = sq.querySelector(".d5f");
+    if (f) last = f;
+    else if (last) sq.appendChild(last);
+  }).observe(document.getElementById("list"), { childList: true, subtree: true });
+})();
+
+// 5.4: no LED effects of any kind on the channel list
+(() => {
+  const css = document.createElement("style");
+  const L = "#tv #list#list#list";
+  css.textContent = L + " .it.it.it::before," + L + " .it.it.it::after{content:none!important;display:none!important}" +
+    L + " .it.it.it{animation:none!important;border-image:none!important;background-image:none!important;box-shadow:none!important}" +
+    L + "{animation:none!important;border-image:none!important;box-shadow:none!important}" +
+    L + "::before," + L + "::after{content:none!important;display:none!important}";
+  document.head.appendChild(css);
+})();
+
+// 5.5: OK keeps the list open until OK is pressed again; calmer tuning screen with the strip on top
+(() => {
+  const run = () => {
+    const css = document.createElement("style");
+    css.textContent = "#tv #tune{background:radial-gradient(circle at 50% 35%,#2b1350,#07040f 68%)!important;justify-content:flex-start!important;padding-top:13vh;box-sizing:border-box}" +
+      "#tv #tune .g{background:conic-gradient(#ff3d8b,#a855f7,#3b82f6,#0000 85%,#ff3d8b)!important;filter:drop-shadow(0 0 8px #a855f7)!important}" +
+      "#tv #tune .w{width:120px;height:120px}#tv #tune .w img{width:66px;height:66px}" +
+      "#tv #info,#tv #list{z-index:9!important}" +
+      "#tv #info#info#info:not(.hide),#tv #info#info#info:not(.hide) *{visibility:visible!important}";
+    document.head.appendChild(css);
+    const k5 = key;
+    key = function (k) {
+      if (k === "OK" && view === "list" && !document.querySelector("#list .cbar .foc")) {
+        const c = shown()[sel];
+        if (c) {
+          if (c === ch[cur]) { view = "full"; draw(); return; }
+          const at = sel;
+          k5(k);
+          if (view === "info" || view === "full") { view = "list"; sel = at; draw(); }
+          return;
+        }
+      }
+      return k5(k);
+    };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 5.6: tuning screen in navy with a moving silver, blue and orange ring
+(() => {
+  const css = document.createElement("style");
+  const T = "#tv #tune#tune";
+  css.textContent =
+    T + "{background:radial-gradient(circle at 50% 38%,#222a78,#0b0d3a 70%)!important}" +
+    T + " .w{width:170px;height:170px}" +
+    T + " .g{background:conic-gradient(#eef2ff,#ff3b2f 70deg,#ffb020 125deg,#8d97b5 185deg,#2f7bff 260deg,#bfe0ff 300deg,#eef2ff)!important;" +
+      "-webkit-mask:radial-gradient(closest-side,#0000 85%,#000 87%,#000 98%,#0000)!important;" +
+      "filter:drop-shadow(-5px 4px 9px #2f7bff) drop-shadow(5px -4px 9px #ff7a1a)!important;animation:tspin 1.3s linear infinite!important}" +
+    T + " .w img{width:100px;height:100px;animation:up-beat 1.3s ease-in-out infinite}" +
+    T + " .t{animation:up-blink 1.3s ease-in-out infinite}" +
+    "@keyframes up-beat{50%{transform:scale(1.08)}}@keyframes up-blink{50%{opacity:.45}}";
+  document.head.appendChild(css);
+})();
+
+// 5.7: category menu as a small panel next to the channel list
+(() => {
+  const run = () => {
+    const css = document.createElement("style");
+    const P = "#tv #dlg#dlg#dlg.ctp";
+    css.textContent =
+      P + "{left:466px!important;right:auto!important;top:34px!important;bottom:auto!important;width:350px!important;height:auto!important;max-height:none!important;transform:none!important;margin:0!important;padding:12px!important;display:flex!important;flex-direction:column;gap:6px;overflow:hidden!important;direction:ltr;background:#1b1d22f2!important;border:1px solid #ffffff40!important;border-radius:20px!important;box-shadow:0 8px 30px #0009!important;z-index:9!important}" +
+      P + " .row{display:flex;justify-content:flex-start;gap:8px;padding:0 2px 8px;border-bottom:1px solid #ffffff25;margin:0;flex:none}" +
+      P + " .row b{font:700 20px sans-serif;color:#fff;display:flex;gap:8px;align-items:center}" +
+      P + " .row b small{font:700 12px Vazirmatn,sans-serif;color:#ffe033;border:1px solid #fff8;border-radius:9px;padding:1px 8px}" +
+      P + " .row i{display:none}" +
+      P + " .ctb{height:292px;overflow:hidden;display:flex;flex-direction:column;gap:6px;flex:none}" +
+      P + " .ctb .it{flex:none;display:flex!important;direction:ltr;align-items:center;gap:10px;width:100%!important;height:53px!important;min-height:0!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:14px!important;background:#ffffff10!important;color:#fff!important;box-shadow:none!important;transform:none!important}" +
+      P + " .ctb .it>span:nth-child(1){order:3;width:24px;font-size:0;text-align:right}" +
+      P + " .ctb .it>span:nth-child(1)::after{content:attr(data-n);font:13px sans-serif;opacity:.5}" +
+      P + " .ctb .it>span:nth-child(1) *{display:none}" +
+      P + " .ctb .it>span:nth-child(2){order:2;flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;margin:0}" +
+      P + " .ctb .it>span:nth-child(3){order:1;min-width:34px;margin:0!important;font:700 13px sans-serif;text-align:center;border:1px solid #ffffff90;border-radius:10px;padding:2px 6px;color:inherit}" +
+      P + " .ctb .it.on{background:#ffe445!important;color:#111!important}" +
+      P + " .ctb .it.on>span:nth-child(3){border-color:#111a}" +
+      P + " .ctf{text-align:center;font:14px sans-serif;color:#fff;opacity:.8;direction:ltr}";
+    document.head.appendChild(css);
+    const d7 = draw;
+    draw = function () {
+      d7.apply(this, arguments);
+      const box = $("dlg"), on = view === "cats";
+      box.classList.toggle("ctp", on);
+      if (!on) return;
+      $("list").classList.remove("hide");
+      const rows = [...box.querySelectorAll(".it[data-i]")];
+      const title = box.querySelector(".row b");
+      if (title) title.innerHTML = "<small>تیڤی</small>Category";
+      if (!rows.length) return;
+      const body = document.createElement("div"), foot = document.createElement("div");
+      body.className = "ctb";
+      foot.className = "ctf";
+      rows[0].before(body);
+      rows.forEach((r, i) => { r.firstElementChild.dataset.n = i + 1; body.appendChild(r); });
+      body.after(foot);
+      foot.textContent = (sel + 1) + " / " + rows.length + "   ▲▼";
+      body.scrollTop = Math.max(0, sel - 4) * 59;
+    };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 5.8: this look (list, strip and its S/Q bars) is its own entry in "list and strip style"
+(() => {
+  const run = () => {
+    const ID = 90;
+    if (S.d5ls !== ID) {
+      if ((S.ls || 0) === (S.d5ls === undefined ? (S.ls || 0) : S.d5ls)) S.ls = ID;
+      S.d5ls = ID;
+      save();
+    }
+    const old = views.lstyle;
+    views.lstyle = () => {
+      const icon = '<i style="display:block;width:44px;height:28px;border-radius:7px;background:linear-gradient(#ffe033,#ffe033) 6px 9px/32px 4px no-repeat,linear-gradient(#4ade80,#4ade80) 6px 17px/32px 4px no-repeat,#161b26"></i>';
+      const mine = item(icon, "DIDAR (زەرد و سەوز S/Q)", S.ls === ID ? "✓" : "", () => { S.ls = ID; save(); skin(); go("info"); });
+      return old().replace("</div>", "</div>" + mine);
+    };
+    skin();
+    draw();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+// 5.8: the same yellow S and green Q on the channel strip
+(() => {
+  const css = document.createElement("style");
+  const a = "#tv.d5 #info#info ";
+  css.textContent = a + "[data-sq] i{box-shadow:none!important}" + a + "[data-sq='S'] i{background:#ffe033!important}" + a + "[data-sq='Q'] i{background:#4ade80!important}";
+  document.head.appendChild(css);
 })();
