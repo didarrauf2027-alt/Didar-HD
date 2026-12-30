@@ -1,4 +1,4 @@
-//v:10.18
+//v:10.20
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1658,4 +1658,44 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const keep = () => { if (document.body && document.body.lastElementChild !== c) document.body.appendChild(c); };
   keep();
   setInterval(keep, 1000);
+})();
+;
+// 10.19: گۆڕینی کەناڵ (▲ ▼ و CH+ CH-) تەنها لە ناو هەمان پۆل دەمێنێتەوە
+(() => {
+  const install = () => {
+    zap = function (d) {
+      const cat = (ch[cur] || {}).c;
+      let n = cur;
+      do { n = (n + d + ch.length) % ch.length; } while ((ch[n].c !== cat || vod(ch[n]) || hid(ch[n])) && n != cur);
+      if (n == cur) return;
+      const fast = Date.now() - zlast < 400;
+      zlast = Date.now();
+      clearTimeout(zt);
+      if (!fast || isLocked(ch[n])) return play(n);
+      keepSurface = nativeUrl(ch[n].url);
+      stop();
+      keepSurface = false;
+      prev = cur;
+      cur = n;
+      go("info");
+      zt = setTimeout(() => play(cur), 300);
+    };
+    addEventListener("keydown", (e) => {
+      if ((e.key !== "ChannelUp" && e.key !== "ChannelDown") || out) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      zap(e.key === "ChannelUp" ? 1 : -1);
+    }, true);
+  };
+  if (document.readyState === "complete") install(); else addEventListener("load", install);
+})();
+;
+// 10.20: ٩ کەناڵ لە لیستدا دەردەکەون لەبری ٦
+(() => {
+  const L = "#tv".repeat(20) + " #list.ls90 .items .it";
+  const c = document.createElement("style");
+  c.textContent = L + "{height:calc(11.111% - 3px)!important;min-height:0!important;flex:0 0 calc(11.111% - 3px)!important;margin-top:0!important;margin-bottom:3px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important;border-radius:16px!important}" +
+    L + " .chl{height:28px!important;flex-basis:48px!important;align-self:center!important;position:relative!important;top:0!important;margin-top:0!important;margin-bottom:0!important}" + L + " .chl img{height:100%!important;max-height:28px!important;width:100%!important;object-fit:contain!important}";
+  const add = () => document.body.appendChild(c);
+  if (document.readyState === "complete") add(); else addEventListener("load", add);
 })();
