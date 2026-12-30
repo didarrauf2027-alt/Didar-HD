@@ -1,4 +1,4 @@
-//v:10.5
+//v:10.9
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1453,7 +1453,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
 
-// glass lists in the theme colour + coloured volume level
+// theme colour on the glass channel strip + coloured volume ring
 (() => {
   // theme number: [surface, accent, second accent]
   const C = {
@@ -1466,25 +1466,32 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const css = document.createElement("style");
   css.textContent = Object.entries(C).map(([n, [bg, a, b]]) => {
     const t = '#tv#tv#tv#tv#tv.d5[data-roy="' + n + '"] ';
-    return t + "#list#list#list#list#list{background:linear-gradient(160deg," + a + "40," + bg + "73 45%," + b + "33)!important;" +
-      "border:1px solid #ffffff59!important;box-shadow:inset 0 1px 0 #ffffff59,0 12px 32px #00000059!important;" +
-      "-webkit-backdrop-filter:blur(18px) saturate(160%)!important;backdrop-filter:blur(18px) saturate(160%)!important}" +
-      t + "#info#info#info#info#info{background:linear-gradient(135deg," + a + "59," + bg + "73 45%," + b + "4d)!important}";
+    return t + "#info#info#info#info#info{background:linear-gradient(135deg," + a + "59," + bg + "73 45%," + b + "4d)!important}";
   }).join("") +
-    ".glassvol.glassvol .volfill.volfill{background:linear-gradient(90deg,var(--va,#06b6d4),var(--vb,#3b82f6))!important;" +
-    "box-shadow:0 0 12px var(--va,#06b6d4)!important}";
+    // the circle stays glass; only the ring around it is coloured, up to the volume level
+    ".volring.volring.volring{background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 #ffffff59!important}" +
+    ".volring.volring.volring::before{content:''!important;display:block!important;position:absolute;inset:0;border-radius:50%;pointer-events:none;" +
+    "background:conic-gradient(var(--va),var(--vb) var(--p),rgba(255,255,255,.22) var(--p));" +
+    "-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 82%);mask:radial-gradient(closest-side,#0000 80%,#000 82%)}";
 
   const run = () => {
     document.head.appendChild(css);
     const paint = () => {
       const c = C[S.roy] || ["", "#06b6d4", "#3b82f6"];
       document.querySelectorAll(".glassvol").forEach((box) => {
-        box.style.setProperty("--va", c[1]);
-        box.style.setProperty("--vb", c[2]);
-        box.querySelectorAll("*").forEach((e) => {
-          if (e.style.width.endsWith("%") && e.style.width !== "100%" || e.style.height.endsWith("%") && e.style.height !== "100%")
-            e.classList.add("volfill");
+        // the round part that holds the number: its ring fills with the volume
+        const ring = [box, ...box.querySelectorAll("*")].find((e) => {
+          const r = getComputedStyle(e).borderTopLeftRadius;
+          const round = r.endsWith("%") ? parseFloat(r) >= 40 : parseFloat(r) >= e.offsetWidth * 0.4;
+          return e.offsetWidth > 40 && round && /\d/.test(e.textContent);
         });
+        if (!ring) return;
+        const p = Math.max(0, Math.min(100, parseInt(ring.textContent.replace(/\D+/g, ""), 10) || 0));
+        ring.classList.add("volring");
+        if (getComputedStyle(ring).position === "static") ring.style.position = "relative";
+        ring.style.setProperty("--p", p + "%");
+        ring.style.setProperty("--va", c[1]);
+        ring.style.setProperty("--vb", c[2]);
       });
     };
     const wrap = (f) => function () {
