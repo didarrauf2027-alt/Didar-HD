@@ -1,4 +1,4 @@
-//v:10.24
+//v:10.28
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1796,6 +1796,122 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     };
     new MutationObserver(fix).observe($("tv"), { childList: true, characterData: true, subtree: true });
     fix();
+  };
+  if (document.readyState === "complete") install(); else addEventListener("load", install);
+})();
+
+;
+// 10.25: S و Q درێژتر (پانی تەواو)؛ لە Edit دا OK لەسەر کەناڵ خشتەی هەڵبژاردن دەکاتەوە
+(() => {
+  const install = () => {
+    const T = "#tv".repeat(26), css = document.createElement("style");
+    css.textContent =
+      T + " .d5f{flex-direction:column!important;gap:2px!important;align-items:stretch!important}" +
+      T + " .d5b{width:100%!important;flex:none!important}" +
+      T + " .d5r{margin:3px 0!important}" +
+      T + " .d5t{border:0!important;padding:0!important;display:flex!important;justify-content:center;align-items:center;gap:14px}" +
+      T + " .d5t b{font-size:20px!important;display:inline!important}" +
+      T + " .d5t small{display:inline!important}" +
+      "#emenu{position:absolute;z-index:100000;top:50%;left:50%;transform:translate(-50%,-50%);width:360px;max-width:90vw;padding:14px;direction:rtl;color:#fff;background:var(--dl-bg,#1b2544);border:2px solid var(--dl-line,#ffffff66);border-radius:22px}" +
+      "#emenu h3{margin:0 0 10px;text-align:center;font-size:18px;color:#ffe033}" +
+      "#emenu div{padding:10px 14px;margin-top:6px;border-radius:14px;background:var(--dl-row,#ffffff18);border:1px solid var(--dl-rowline,#ffffff44);font-size:17px}" +
+      "#emenu div.on{background:#ffe445;color:#111}";
+    document.body.appendChild(css);
+    let box = null, at = 0, items = [];
+    const k0 = key;
+    const close = () => { if (box) box.remove(); box = null; };
+    const paint = () => box.querySelectorAll("div").forEach((e, i) => e.classList.toggle("on", i === at));
+    const open = (c) => {
+      const fav = () => S.fav.includes(c.n);
+      items = [
+        ["⇅  جوڵاندن", () => {
+          const b = document.querySelector("#list .cbar button");
+          if (b) b.classList.add("foc");
+          k0("OK");
+          if (b) b.classList.remove("foc");
+        }],
+        [fav() ? "★  لابردن لە دڵخوازەکان" : "★  زیادکردن بۆ دڵخوازەکان", () => {
+          if (fav()) S.fav.splice(S.fav.indexOf(c.n), 1); else S.fav.push(c.n);
+          save(); draw();
+        }],
+        ["✔  تەواو (دەرچوون لە Edit)", () => k0("Y")],
+      ];
+      at = 0;
+      box = document.createElement("section");
+      box.id = "emenu";
+      const h = document.createElement("h3");
+      h.textContent = c.name;
+      box.append(h);
+      items.forEach((it) => { const d = document.createElement("div"); d.textContent = it[0]; box.append(d); });
+      $("tv").append(box);
+      paint();
+    };
+    key = function (k) {
+      if (box && view !== "list") close();
+      if (box) {
+        if (k === "Up" || k === "Down") { at = (at + (k === "Up" ? -1 : 1) + items.length) % items.length; paint(); }
+        else if (k === "OK") { const run = items[at][1]; close(); run(); }
+        else if (k === "Back") close();
+        return;
+      }
+      if (k === "OK" && view === "list" && document.querySelector('#list .cbar [data-key="Up"]') &&
+          !document.querySelector("#list .items .it.mv, #list .cbar .foc")) {
+        const c = shown()[sel];
+        if (c) return open(c);
+      }
+      return k0.apply(this, arguments);
+    };
+  };
+  if (document.readyState === "complete") install(); else addEventListener("load", install);
+})();
+
+;
+// 10.26: شێوازی نوێی TUNING و No Signal بە لۆگۆی خۆمان
+(() => {
+  const install = () => {
+    const T = "#tv".repeat(30) + " #tune", css = document.createElement("style");
+    css.textContent =
+      T + "{background:radial-gradient(circle at 50% 45%,#3a2478,#16103c 45%,#0a0822 80%)!important}" +
+      T + " .w{width:120px!important;height:120px!important}" +
+      T + " .g{background:conic-gradient(#ff2fa8,#c23dff,#ffffff,#38bdf8,#ffffff55,#ff2fa8)!important;filter:drop-shadow(0 0 10px #c23dff) drop-shadow(0 0 22px #ff2fa877)!important}" +
+      T + " .w img{width:68px!important;height:68px!important;border-radius:16px}" +
+      "#nosig{position:absolute;inset:0;z-index:4;display:none;place-items:center;direction:rtl;color:#fff;font-family:Vazirmatn,sans-serif;background:radial-gradient(circle,#2a1f8f,#0b0830 75%)}" +
+      "#nosig .card{width:min(620px,82vw);padding:26px 24px;text-align:center;border-radius:26px;background:linear-gradient(100deg,#c84be0,#2f6bf0 50%,#4f9df5);box-shadow:0 14px 34px #ff2fd088}" +
+      "#nosig img,#nosig .dl{width:72px;height:72px;border-radius:18px;object-fit:contain;margin:auto;display:block;font:800 44px/72px sans-serif;background:#ffffff33}" +
+      "#nosig h1{margin:10px 0 6px;font:800 40px sans-serif;direction:ltr}#nosig p{margin:0 0 14px;font-size:17px}" +
+      "#nosig .chip{display:inline-block;padding:7px 18px;border-radius:14px;background:#1b4fd0;font-size:15px}";
+    document.body.appendChild(css);
+    const box = document.createElement("div");
+    box.id = "nosig";
+    $("tv").appendChild(box);
+    const WAIT = 4, RETRY = 16;
+    let url = "", since = Date.now(), tried = Date.now();
+    const playing = () => {
+      let h = 0;
+      try { h = videoSize()[1]; } catch (e) {}
+      const v = $("vid");
+      return h > 0 || !!String(vsize) || !!(v && !v.paused && v.readyState > 2);
+    };
+    setInterval(() => {
+      const c = ch[cur], now = Date.now();
+      if (!c || !c.url) { box.style.display = "none"; return; }
+      if (c.url !== url) { url = c.url; since = tried = now; box.style.display = "none"; }
+      if ((view !== "full" && view !== "info") || vod(c) || /radio|ڕادیۆ/i.test(c.name + " " + c.c) || playing()) {
+        since = tried = now;
+        box.style.display = "none";
+        return;
+      }
+      if (now - since < WAIT * 1000) return;
+      let left = RETRY - Math.floor((now - tried) / 1000);
+      if (left <= 0) { tried = now; left = RETRY; play(cur); }
+      if (box.style.display === "none") {
+        const im = document.querySelector("#brand img, .logo img, #splash img");
+        box.innerHTML = '<div class="card">' + (im ? '<img src="' + esc(im.src) + '">' : '<b class="dl">D</b>') +
+          '<h1>No Signal</h1><p>بینەری بەڕێز ئەم کەناڵە لە ئێستادا کار ناکات، ئێمە سەرقاڵی چاککردنەوەین</p><div class="chip"></div></div>';
+        box.style.display = "grid";
+      }
+      box.querySelector(".chip").textContent = String(c.n).padStart(3, "0") + "  " + c.name + "  •  ⟳ هەوڵدانەوە لە " + left + " چرکە";
+    }, 500);
   };
   if (document.readyState === "complete") install(); else addEventListener("load", install);
 })();
