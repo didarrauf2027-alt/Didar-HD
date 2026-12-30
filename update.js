@@ -1,4 +1,4 @@
-//v:7.2
+//v:7.4
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -727,6 +727,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const mask = (m) => "-webkit-mask:" + m + "!important;mask:" + m + "!important;";
   const run = () => {
     if (S.sqS === undefined) { S.sqS = 0; S.sqQ = 1; S.sqSh = 0; save(); }
+    if (!(S.sqSh < SH.length)) { S.sqSh = 0; save(); }
     const css = document.createElement("style");
     const T = "#tv#tv#tv#tv#tv ", I = " .d5r i";
     const sh = (n, body) => T.trim() + "[data-sqsh='" + n + "']" + I + "{" + body + "}";
@@ -781,7 +782,13 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       item("↩", "گەڕانەوە", "", () => back());
     views.bstyle = views.sqx;
     const set = views.set;
-    views.set = () => set() + item("🎨", "ستایل و ڕەنگی S و Q", "›", () => go("sqx"));
+    views.set = () => {
+      let h = set();
+      const m = /data-i="(\d+)"><span>📊<\/span><span>ستایلی S و Q<\/span>/.exec(h);
+      if (!m) return h + item("🎨", "ستایل و ڕەنگی S و Q", "›", () => go("sqx"));
+      items[+m[1]] = () => go("sqx");
+      return h.replace("<span>📊</span><span>ستایلی S و Q</span>", "<span>🎨</span><span>ستایل و ڕەنگی S و Q</span>");
+    };
     const d11 = draw;
     draw = function () {
       d11.apply(this, arguments);
