@@ -1,4 +1,4 @@
-//v:9.6
+//v:9.8
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1258,12 +1258,24 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
 
-// 9.5: the hold circle fills completely, disappears, and the films section opens at once
+// 9.8: full hold circle, a loading screen (logo, colour ring) on the way to the films, Back twice to leave a film
 (() => {
+  const css = document.createElement("style");
+  css.textContent =
+    "#vodwait{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;background:radial-gradient(circle at 50% 42%,#2a1258,#07050f 70%)}" +
+    "#vodwait .r{position:relative;width:170px;height:170px;display:grid;place-items:center}" +
+    "#vodwait .r i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff3d8b,#c23dff 90deg,#5b5bff 170deg,#35e0ff 230deg,#fff 260deg,#ff3d8b);" +
+      "-webkit-mask:radial-gradient(closest-side,#0000 85%,#000 87%,#000 98%,#0000);mask:radial-gradient(closest-side,#0000 85%,#000 87%,#000 98%,#0000);animation:vodspin 1s linear infinite!important}" +
+    "#vodwait img{width:96px;height:96px;object-fit:contain}" +
+    "#vodwait b{direction:ltr;font:800 36px sans-serif}" +
+    "#vodwait span{direction:rtl;font:400 20px Vazirmatn,sans-serif;opacity:.85}" +
+    "@keyframes vodspin{to{transform:rotate(360deg)}}";
+  document.head.appendChild(css);
   const run = () => {
     const box = $("vodhold");
     if (!box) return;
-    let hidAt = 0, opening = false;
+    let hidAt = 0, opening = false, askedAt = 0, noteTimer = 0;
+    const films = (v) => v === "movies" || v === "mcat";
     const ring0 = ring;
     ring = function (on) {
       if (!on && box.style.display === "block") hidAt = Date.now();
@@ -1273,28 +1285,61 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     okDown = function () { if (!opening) return down0.apply(this, arguments); };
     // wait until the screen has really been painted
     const painted = (fn, ms) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, ms || 0)));
+    const loading = () => {
+      const w = document.createElement("div");
+      w.id = "vodwait";
+      const logo = document.querySelector("#brand img, .logo img, #dsp img, #splash img");
+      w.innerHTML = '<div class="r"><i></i>' + (logo ? '<img alt="" src="' + logo.src + '">' : "") + "</div><b>DIDAR VOD🎥</b><span>کەمێک چاوەڕوان بە...</span>";
+      document.body.appendChild(w);
+      return w;
+    };
     const g0 = go;
     go = function (a) {
-      // only when the circle was on screen a moment ago, i.e. OK was held to the end
-      if (opening || a !== "movies" || Date.now() - hidAt > 100) return g0.apply(this, arguments);
+      if (opening || a !== "movies" || films(view)) return g0.apply(this, arguments);
       opening = true;
+      // OK was held to the end: show the full circle for a moment first
+      const held = Date.now() - hidAt < 100;
       hidAt = 0;
       const self = this, args = arguments;
+      const open = () => {
+        box.style.display = "none";
+        const w = loading();
+        painted(() => {
+          try { g0.apply(self, args); }
+          finally { painted(() => { w.remove(); opening = false; }); }
+        });
+      };
+      if (!held) return open();
       box.style.display = "block";
       box.style.setProperty("--p", "100%");
       const bar = box.querySelector("i");
       if (bar) bar.style.width = "100%";
-      painted(() => {
-        box.style.display = "none";
-        const wait = document.createElement("div");
-        wait.textContent = "DIDAR VOD🎥";
-        wait.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:center;direction:ltr;color:#fff;font:800 40px sans-serif;background:#0b1020";
-        document.body.appendChild(wait);
-        painted(() => {
-          try { g0.apply(self, args); }
-          finally { painted(() => { wait.remove(); opening = false; }); }
-        });
-      }, 180);
+      painted(open, 180);
+    };
+    // a film that is playing: the first Back only asks, the second one goes to the films
+    const watching = () => !document.getElementById("mdet") && ch[cur] && vod(ch[cur]) && ["full", "info", "off"].includes(view);
+    const b0 = back;
+    back = function () {
+      if (opening) return true;
+      if (!watching()) return b0.apply(this, arguments);
+      const t = $("toast");
+      if (Date.now() - askedAt > 3000) {
+        askedAt = Date.now();
+        t.textContent = "بۆ گەڕانەوە بۆ فیلمەکان، جارێکی تر Back دابگرە";
+        t.classList.remove("hide");
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => t.classList.add("hide"), 3000);
+        return true;
+      }
+      askedAt = 0;
+      t.classList.add("hide");
+      return b0.apply(this, arguments);
+    };
+    const k0 = key;
+    key = function (k) {
+      if (opening) return;
+      if (k === "Back" && watching() && !document.getElementById("osk")) return back();
+      return k0.apply(this, arguments);
     };
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
@@ -1313,4 +1358,35 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     "@keyframes didarled{from{background-position:0 0}to{background-position:200% 0}}";
   const add = () => document.head.appendChild(css);
   if (document.readyState === "complete") add(); else addEventListener("load", add);
+})();
+
+// 9.7: film section order - Kurdish first, then drama and animation, then the rest
+(() => {
+  const rank = (t) => (/kurd|کورد/i.test(t) ? 0 : /drama|دراما/i.test(t) ? 1 : /anim|ئەنیم/i.test(t) ? 2 : 3);
+  // stable: the playlist order is kept inside each group
+  const sorted = (list, name) => list.map((x, i) => [rank(name(x)), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((y) => y[2]);
+  const arrange = () => {
+    const d = $("dlg");
+    if (!d || (view !== "movies" && view !== "mcat")) return;
+    // side menu: the first items (search, main, favourites) stay where they are
+    const side = d.querySelector(".vs");
+    if (side) {
+      const cats = [...side.querySelectorAll(":scope > [data-i]")].filter((b) => !/سەرەکی|گەڕان|دڵخواز/.test(b.textContent));
+      sorted(cats, (b) => (b.children[1] || b).textContent).forEach((b) => side.appendChild(b));
+    }
+    // main page: move the category rows, "continue watching" and "new" stay on top
+    const page = d.querySelector(".vc");
+    if (page) {
+      const rows = [...page.querySelectorAll(":scope > h4")]
+        .filter((h) => /فیلم\)\s*$/.test(h.textContent) && h.nextElementSibling && h.nextElementSibling.classList.contains("vr"))
+        .map((h) => [h, h.nextElementSibling]);
+      sorted(rows, (r) => r[0].textContent).forEach((r) => page.append(r[0], r[1]));
+    }
+  };
+  const run = () => {
+    const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); arrange(); return r; };
+    arrange();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
