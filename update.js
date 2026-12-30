@@ -1563,19 +1563,6 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     "#mvol#mvol.s17 b{top:62px}#mvol#mvol.s17 svg{top:112px}#mvol#mvol.s18{height:184px}#mvol#mvol.s18 b{top:108px}#mvol#mvol.s18 svg{bottom:8px}" +
     "#mvol.s19{width:96px;height:310px;flex-direction:column;padding:16px;border-radius:24px}#mvol.s19 i{width:44px;height:200px;flex:1;-webkit-mask:repeating-linear-gradient(0deg,#000 0 12px,#0000 12px 17px);mask:repeating-linear-gradient(0deg,#000 0 12px,#0000 12px 17px)}" +
     "#mvol.s19 i:after{top:auto;right:0;width:auto;height:var(--p);background:linear-gradient(0deg,var(--b),var(--a))}#mvol.s19 b{text-align:center}";
-  // list strips take the colour of the chosen style, as glass
-  const many = (id) => ("#" + id).repeat(6);
-  const rows = "html body " + many("list") + " .items .it", strip = "html body " + "#tv".repeat(6) + " " + many("info"),
-    dlg = "html body " + many("dlg") + " .it";
-  const glass = "background:linear-gradient(135deg,#ffffff2e,var(--va) 40%,var(--vb))!important;" +
-    "-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:#ffffff55!important";
-  css.textContent += rows + "," + strip + "," + dlg + "{" + glass + "}" +
-    rows + ".on," + dlg + ".on," + dlg + ".foc{border:3px solid #fff!important;filter:brightness(1.35)}";
-  const tint = () => {
-    const v = V[S.vsty] || V[0], r = document.documentElement.style;
-    r.setProperty("--va", v[2] + (v[1] === "s3" ? "d9" : "66"));
-    r.setProperty("--vb", v[3] + (v[1] === "s3" ? "cc" : "73"));
-  };
   let box, timer, shows = 0;
   const show = (value) => {
     const n = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -1594,13 +1581,12 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const menu = () => head("ستایلی دەنگ") + V.map(([name, , a, b], i) => item(
     '<i style="display:block;width:44px;height:28px;border-radius:7px;border:1px solid #ffffff55;background:linear-gradient(120deg,' + a + "," + b + ')"></i>',
     name, (S.vsty || 0) === i ? "✓" : "",
-    () => { S.vsty = i; save(); tint(); draw(); show(60); })).join("") + item("↩", "گەڕانەوە", "", () => back());
+    () => { S.vsty = i; save(); draw(); show(60); })).join("") + item("↩", "گەڕانەوە", "", () => back());
   const run = () => {
     document.head.appendChild(css);
     box = document.createElement("div");
     box.id = "mvol";
     document.body.appendChild(box);
-    tint();
     const bar = window.volBar, v0 = window.vol;
     if (bar) window.volBar = function () { const r = bar.apply(this, arguments); show(S.vol); return r; };
     // in TV mode volBar already showed the real level; do not overwrite it
