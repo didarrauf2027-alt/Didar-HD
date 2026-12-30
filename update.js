@@ -1,4 +1,4 @@
-//v:10.0
+//v:10.1
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1406,6 +1406,14 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     I + ">span{margin:0!important;line-height:1.45!important}" +
     I + ">span:nth-child(2){flex:1 1 auto!important;min-width:0!important;font-size:14px!important;font-weight:700!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere}" +
     I + ">span:nth-child(3){flex:0 0 auto!important;font-size:12px!important;font-weight:400!important;opacity:.75;white-space:nowrap}";
+  const add = () => document.head.appendChild(css);
+  if (document.readyState === "complete") add(); else addEventListener("load", add);
+})();
+
+// 10.1: the films page only lays out and paints the rows that are on screen
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "#dlg.mfull .vc .vr{content-visibility:auto;contain-intrinsic-size:auto 230px}";
   const add = () => document.head.appendChild(css);
   if (document.readyState === "complete") add(); else addEventListener("load", add);
 })();
