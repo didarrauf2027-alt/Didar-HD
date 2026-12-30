@@ -1,4 +1,4 @@
-//v:10.13
+//v:10.17
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1609,15 +1609,24 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
 // 10.13: the nine channel strip styles work again, on the same glass strip; the plain glass look is the default
 (() => {
   const X = "#tv#tv#tv#tv#tv#tv #info#info#info#info#info#info";
+  // the colour shown for each of the nine older styles, then more satellite receiver colours
+  const OLD = ["#ff8a00", "#94a3b8", "#475569", "#a21caf", "#f1f5f9", "#10b981", "#e8b93a", "#6366f1", "#38bdf8"];
+  const LIST = BARS.map(([name], i) => [name, OLD[i]]).concat([
+    ["سەتەلایت: شینی تۆخ", "#1d4ed8"], ["سەتەلایت: ئاسمانی", "#06b6d4"], ["سەتەلایت: سوور", "#e11d2e"],
+    ["سەتەلایت: سەوز", "#22c55e"], ["سەتەلایت: زەرد", "#facc15"], ["سەتەلایت: پرتەقاڵی", "#f4511e"],
+    ["سەتەلایت: مۆر", "#7c3aed"], ["سەتەلایت: پەمەیی", "#ec4899"], ["سەتەلایت: فیرۆزەیی", "#14b8a6"],
+    ["سەتەلایت: ئەرخەوانی", "#9f1239"], ["سەتەلایت: قاوەیی", "#a16207"], ["سەتەلایت: لیمۆیی", "#84cc16"], ["شووشەی ڕەش", "#000000"],
+    ["شینی شاهانە", "#2f46d8"], ["شینی دەریایی", "#0369a1"], ["شینی کاڵ", "#60a5fa"], ["نیلی", "#4338ca"], ["وەنەوشەیی", "#9333ea"], ["مۆری کاڵ", "#a78bfa"], ["پەمەیی تۆخ", "#be185d"], ["پەمەیی کاڵ", "#fb7185"], ["ماجێنتا", "#d946ef"], ["سووری تۆخ", "#991b1b"], ["مەرجانی", "#ff6b5a"], ["نارنجی", "#f97316"], ["هەنگوینی", "#f59e0b"], ["زێڕی", "#c9a227"], ["برۆنزی", "#b45309"], ["قاوەیی تۆخ", "#6b4423"], ["زەیتوونی", "#6b7a1f"], ["سەوزی تۆخ", "#166534"], ["زمروود", "#059669"], ["نەعنایی", "#34d399"], ["شینی مەیلەو سەوز", "#0f766e"], ["زیوی", "#aab4c2"], ["ڕەساسی", "#6b7280"], ["پۆڵایی", "#475a75"]
+  ]);
   const css = document.createElement("style");
-  css.textContent = BARS.map(([, a, b], i) => {
-    const t = X + '[data-gl="' + i + '"]';
-    // the light style needs dark text to stay readable
-    const light = a === "#f5f7fb";
-    return t + "{background:linear-gradient(135deg," + (light ? "#ffffffe6,#f5f7fbd9 45%,#e2e8f0d9" : b + "66," + a + "b3 45%," + a + "8c") +
-      ")!important;border:2px solid " + b + "!important}" +
-      (light ? t + " *:not(img):not(u):not(kbd):not(.gyear){color:#111827!important;text-shadow:none!important}" + t + " .bd s{border-color:#64748b!important}" : "");
-  }).join("");
+  // glass: see-through and shiny on top, the same colour getting deeper towards the bottom
+  const deep = (c, f) => "#" + [1, 3, 5].map((k) => Math.round(parseInt(c.slice(k, k + 2), 16) * f).toString(16).padStart(2, "0")).join("");
+  const look = (c) => "linear-gradient(180deg,#ffffff2e,#ffffff00 30%),linear-gradient(180deg," +
+    c + "73," + deep(c, 0.75) + "cc 55%," + deep(c, 0.45) + "f2)";
+  const toBlack = (c) => "linear-gradient(180deg,#ffffff2e,#ffffff00 30%),linear-gradient(180deg," +
+    c + "99," + deep(c, 0.55) + "d9 45%,#000000f2 90%)";
+  css.textContent = LIST.map(([, c], i) => X + '[data-gl="' + i + '"]{background:' + (i < BARS.length ? look(c) : toBlack(c)) +
+    "!important;border:2px solid " + (c === "#000000" ? "#ffffff59" : c) + "!important}").join("");
   const apply = () => {
     const e = $("info");
     if (S.gl >= 0) e.dataset.gl = S.gl; else delete e.dataset.gl;
@@ -1626,7 +1635,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const icon = (a, b) => '<i style="display:block;width:64px;height:24px;border-radius:7px;background:' + a + ";border:3px solid " + b + '"></i>';
   const menu = () => head("ستایلی شریتی کەناڵ") +
     item(icon("#94a3b855", "#ffffff"), "بنەڕەت (شووشەیی)", S.gl >= 0 ? "" : "✓", pick(-1)) +
-    BARS.map(([name, a, b], i) => item(icon(a, b), name, S.gl === i ? "✓" : "", pick(i))).join("") +
+    LIST.map(([name, c], i) => item(icon("linear-gradient(180deg," + c + "," + (i < BARS.length ? deep(c, 0.45) : "#000 85%") + ")", c === "#000000" ? "#ffffff59" : c), name, S.gl === i ? "✓" : "", pick(i))).join("") +
     item("↩", "گەڕانەوە", "", () => back());
   const run = () => {
     document.head.appendChild(css);
