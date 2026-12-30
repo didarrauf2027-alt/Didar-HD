@@ -1,4 +1,4 @@
-//v:9.8
+//v:10.0
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1274,7 +1274,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const run = () => {
     const box = $("vodhold");
     if (!box) return;
-    let hidAt = 0, opening = false, askedAt = 0, noteTimer = 0;
+    let hidAt = 0, opening = false, askedAt = 0, leftAt = 0, noteTimer = 0;
     const films = (v) => v === "movies" || v === "mcat";
     const ring0 = ring;
     ring = function (on) {
@@ -1320,18 +1320,22 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     const watching = () => !document.getElementById("mdet") && ch[cur] && vod(ch[cur]) && ["full", "info", "off"].includes(view);
     const b0 = back;
     back = function () {
-      if (opening) return true;
+      // one press can arrive twice (remote key and device Back): ignore the echo
+      const now = Date.now();
+      if (opening || now - leftAt < 600) return true;
       if (!watching()) return b0.apply(this, arguments);
       const t = $("toast");
-      if (Date.now() - askedAt > 3000) {
-        askedAt = Date.now();
-        t.textContent = "بۆ گەڕانەوە بۆ فیلمەکان، جارێکی تر Back دابگرە";
+      if (askedAt && now - askedAt < 600) return true;
+      if (now - askedAt > 4000) {
+        askedAt = now;
+        t.textContent = "بۆ دەرچوون و گەڕانەوە بۆ فیلمەکان، جارێکی تر Back دابگرە";
         t.classList.remove("hide");
         clearTimeout(noteTimer);
-        noteTimer = setTimeout(() => t.classList.add("hide"), 3000);
+        noteTimer = setTimeout(() => t.classList.add("hide"), 4000);
         return true;
       }
       askedAt = 0;
+      leftAt = now;
       t.classList.add("hide");
       return b0.apply(this, arguments);
     };
@@ -1362,7 +1366,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
 
 // 9.7: film section order - Kurdish first, then drama and animation, then the rest
 (() => {
-  const rank = (t) => (/kurd|کورد/i.test(t) ? 0 : /drama|دراما/i.test(t) ? 1 : /anim|ئەنیم/i.test(t) ? 2 : 3);
+  const rank = (t) => (/kurd|کورد|بادین|badin|سۆران|سورانی/i.test(t) ? 0 : /drama|دراما/i.test(t) ? 1 : /anim|ئەنیم/i.test(t) ? 2 : 3);
   // stable: the playlist order is kept inside each group
   const sorted = (list, name) => list.map((x, i) => [rank(name(x)), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((y) => y[2]);
   const arrange = () => {
@@ -1389,4 +1393,19 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     arrange();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 9.9: long section names in the film menu get their own space and never overlap
+(() => {
+  const css = document.createElement("style");
+  const I = "#dlg#dlg.mfull .vs .it";
+  css.textContent =
+    "#dlg#dlg.mfull .vs{width:210px!important}" +
+    I + "{height:auto!important;min-height:40px!important;flex:0 0 auto!important;align-items:center!important;justify-content:space-between!important;" +
+      "gap:8px!important;margin:4px 0!important;padding:7px 10px!important;border-radius:14px!important;box-sizing:border-box!important;overflow:hidden!important;transform:none!important}" +
+    I + ">span{margin:0!important;line-height:1.45!important}" +
+    I + ">span:nth-child(2){flex:1 1 auto!important;min-width:0!important;font-size:14px!important;font-weight:700!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere}" +
+    I + ">span:nth-child(3){flex:0 0 auto!important;font-size:12px!important;font-weight:400!important;opacity:.75;white-space:nowrap}";
+  const add = () => document.head.appendChild(css);
+  if (document.readyState === "complete") add(); else addEventListener("load", add);
 })();
