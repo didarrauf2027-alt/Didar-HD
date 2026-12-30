@@ -1,4 +1,4 @@
-//v:10.9
+//v:10.10
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1453,7 +1453,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
 
-// theme colour on the glass channel strip + coloured volume ring
+// theme colour on the glass channel strip
 (() => {
   // theme number: [surface, accent, second accent]
   const C = {
@@ -1467,40 +1467,111 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   css.textContent = Object.entries(C).map(([n, [bg, a, b]]) => {
     const t = '#tv#tv#tv#tv#tv.d5[data-roy="' + n + '"] ';
     return t + "#info#info#info#info#info{background:linear-gradient(135deg," + a + "59," + bg + "73 45%," + b + "4d)!important}";
-  }).join("") +
-    // the circle stays glass; only the ring around it is coloured, up to the volume level
-    ".volring.volring.volring{background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 #ffffff59!important}" +
-    ".volring.volring.volring::before{content:''!important;display:block!important;position:absolute;inset:0;border-radius:50%;pointer-events:none;" +
-    "background:conic-gradient(var(--va),var(--vb) var(--p),rgba(255,255,255,.22) var(--p));" +
-    "-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 82%);mask:radial-gradient(closest-side,#0000 80%,#000 82%)}";
+  }).join("");
 
   const run = () => {
     document.head.appendChild(css);
-    const paint = () => {
-      const c = C[S.roy] || ["", "#06b6d4", "#3b82f6"];
-      document.querySelectorAll(".glassvol").forEach((box) => {
-        // the round part that holds the number: its ring fills with the volume
-        const ring = [box, ...box.querySelectorAll("*")].find((e) => {
-          const r = getComputedStyle(e).borderTopLeftRadius;
-          const round = r.endsWith("%") ? parseFloat(r) >= 40 : parseFloat(r) >= e.offsetWidth * 0.4;
-          return e.offsetWidth > 40 && round && /\d/.test(e.textContent);
-        });
-        if (!ring) return;
-        const p = Math.max(0, Math.min(100, parseInt(ring.textContent.replace(/\D+/g, ""), 10) || 0));
-        ring.classList.add("volring");
-        if (getComputedStyle(ring).position === "static") ring.style.position = "relative";
-        ring.style.setProperty("--p", p + "%");
-        ring.style.setProperty("--va", c[1]);
-        ring.style.setProperty("--vb", c[2]);
-      });
-    };
-    const wrap = (f) => function () {
-      const r = f.apply(this, arguments);
-      paint();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// modern volume styles: they replace all the old ones, each has its own colour
+(() => {
+  // [name, class, first colour, second colour]
+  const V = [
+    ["ئەڵقەی ئاسمانی", "ring", "#22d3ee", "#3b82f6"],
+    ["نیوە بازنەی زێڕین", "arc", "#fde047", "#f59e0b"],
+    ["شریتی مۆر", "line", "#a855f7", "#ec4899"],
+    ["کەپسوولی ڕۆز", "pill", "#fb7185", "#e11d48"],
+    ["پلەکانی پرتەقاڵی", "steps", "#fbbf24", "#f4511e"],
+    ["شەپۆلی زمروود", "wave", "#34d399", "#0d9488"],
+    ["گۆی شلەی شین", "liquid", "#60a5fa", "#4f46e5"],
+    ["پاتری سەوز", "batt", "#a3e635", "#16a34a"],
+    ["خاڵە درەوشاوەکان", "dots", "#f0abfc", "#c026d3"],
+    ["ستوونی سوور", "tower", "#ff6b6b", "#b91c1c"]
+  ];
+  const css = document.createElement("style");
+  css.textContent =
+    ".glassvol.glassvol.glassvol{display:none!important}" +
+    "#mvol{position:fixed;top:34px;right:34px;z-index:99998;display:none;direction:ltr;box-sizing:border-box;color:#fff;font:800 30px sans-serif;text-align:center;" +
+    "border-radius:26px;border:1px solid #ffffff59;background:linear-gradient(135deg,#ffffff33,#ffffff0f 45%,#0f172a73);" +
+    "box-shadow:inset 0 1px 0 #ffffff59,0 12px 32px #00000059;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}" +
+    "#mvol i{display:block;position:relative}#mvol b{display:block}" +
+    // ring and half circle
+    "#mvol.ring,#mvol.arc{width:150px;height:150px;padding:14px}#mvol.ring i,#mvol.arc i{width:120px;height:120px}" +
+    "#mvol.ring i,#mvol.arc i{border-radius:50%;-webkit-mask:radial-gradient(closest-side,#0000 78%,#000 80%);mask:radial-gradient(closest-side,#0000 78%,#000 80%)}" +
+    "#mvol.ring i{background:conic-gradient(var(--a),var(--b) var(--p),#ffffff33 var(--p))}" +
+    "#mvol.arc i{background:conic-gradient(from 270deg,var(--a),var(--b) calc(var(--n)*.5%),#ffffff33 calc(var(--n)*.5%),#ffffff33 50%,#0000 50%)}" +
+    "#mvol.ring b,#mvol.arc b{position:absolute;left:0;right:0;top:57px}" +
+    // horizontal line
+    "#mvol.line{width:330px;padding:18px 22px;display:none}#mvol.line i{height:12px;border-radius:9px;background:#ffffff33;margin-top:10px}" +
+    "#mvol.line i:after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:9px;background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 0 14px var(--a)}" +
+    // vertical capsule
+    "#mvol.pill{width:86px;padding:12px;border-radius:99px}#mvol.pill i{width:60px;height:230px;border-radius:99px;background:#ffffff26;overflow:hidden}" +
+    "#mvol.pill i:after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--p);background:linear-gradient(0deg,var(--b),var(--a))}#mvol.pill b{margin-top:8px}" +
+    // rising steps and wave: the coloured layer is cut into bars
+    "#mvol.steps,#mvol.wave{width:270px;padding:16px 20px}#mvol.steps i,#mvol.wave i{height:80px;background:#ffffff33;" +
+    "-webkit-mask:repeating-linear-gradient(90deg,#000 0 14px,#0000 14px 23px);mask:repeating-linear-gradient(90deg,#000 0 14px,#0000 14px 23px)}" +
+    "#mvol.steps i{clip-path:polygon(0 80%,100% 0,100% 100%,0 100%)}" +
+    "#mvol.wave i{clip-path:polygon(0 35%,10% 10%,20% 38%,30% 0,40% 28%,50% 8%,60% 32%,70% 0,80% 30%,90% 12%,100% 36%,100% 64%,90% 88%,80% 70%,70% 100%,60% 68%,50% 92%,40% 72%,30% 100%,20% 62%,10% 90%,0 65%)}" +
+    "#mvol.steps i:after,#mvol.wave i:after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p);background:linear-gradient(90deg,var(--a),var(--b))}" +
+    "#mvol.steps b,#mvol.wave b{margin-top:6px}" +
+    // every box is glass tinted with its own colour
+    "#mvol{background:linear-gradient(135deg,color-mix(in srgb,var(--a) 34%,transparent),#ffffff0f 45%,color-mix(in srgb,var(--b) 30%,#0f172a80))!important;border-color:color-mix(in srgb,var(--a) 55%,#ffffff40)!important}" +
+    // liquid ball
+    "#mvol.liquid{width:160px;height:160px;padding:14px;border-radius:50%}#mvol.liquid i{width:130px;height:130px;border-radius:50%;overflow:hidden;background:#ffffff1f;transform:translateZ(0)}" +
+    "#mvol.liquid i:after{content:'';position:absolute;left:-10%;right:-10%;bottom:0;height:var(--p);background:linear-gradient(0deg,var(--b),var(--a));border-radius:45% 55% 0 0/12px 8px 0 0}" +
+    "#mvol.liquid b{position:absolute;left:0;right:0;top:63px;text-shadow:0 2px 6px #000a}" +
+    // battery
+    "#mvol.batt{width:270px;padding:18px 26px}#mvol.batt i{height:64px;border:4px solid #ffffffaa;border-radius:16px;margin-right:10px}" +
+    "#mvol.batt i:before{content:'';position:absolute;right:-14px;top:17px;width:8px;height:22px;border-radius:0 6px 6px 0;background:#ffffffaa}" +
+    "#mvol.batt i:after{content:'';position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)*var(--n)/100);border-radius:8px;background:linear-gradient(90deg,var(--b),var(--a))}" +
+    // glowing dots
+    "#mvol.dots{width:316px;padding:18px 20px}#mvol.dots i{height:22px;width:274px;background:#ffffff33;-webkit-mask:radial-gradient(circle 9px,#000 95%,#0000) 0 0/27.4px 22px;mask:radial-gradient(circle 9px,#000 95%,#0000) 0 0/27.4px 22px}" +
+    "#mvol.dots i:after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p);background:linear-gradient(90deg,var(--a),var(--b))}" +
+    // segmented tower
+    "#mvol.tower{width:110px;padding:14px}#mvol.tower i{width:80px;height:230px;background:#ffffff26;-webkit-mask:repeating-linear-gradient(0deg,#000 0 15px,#0000 15px 23px);mask:repeating-linear-gradient(0deg,#000 0 15px,#0000 15px 23px)}" +
+    "#mvol.tower i:after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--p);background:linear-gradient(0deg,var(--b),var(--a))}";
+  let box, timer, shows = 0;
+  const show = (value) => {
+    const n = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    const v = V[S.vsty] || V[0];
+    shows++;
+    box.className = v[1];
+    box.style.setProperty("--a", v[2]);
+    box.style.setProperty("--b", v[3]);
+    box.style.setProperty("--p", n + "%");
+    box.style.setProperty("--n", n);
+    box.innerHTML = v[1] === "ring" || v[1] === "arc" || v[1] === "liquid" ? "<i></i><b>" + n + "</b>" : "<b>" + n + "</b><i></i>";
+    if (["pill", "steps", "wave", "batt", "dots", "tower"].includes(v[1])) box.appendChild(box.firstChild);
+    box.style.display = "block";
+    clearTimeout(timer);
+    timer = setTimeout(() => (box.style.display = "none"), 2500);
+  };
+  const menu = () => head("ستایلی دەنگ") + V.map(([name, , a, b], i) => item(
+    '<i style="display:block;width:44px;height:28px;border-radius:7px;border:1px solid #ffffff55;background:linear-gradient(120deg,' + a + "," + b + ')"></i>',
+    name, (S.vsty || 0) === i ? "✓" : "",
+    () => { S.vsty = i; save(); draw(); show(60); })).join("") + item("↩", "گەڕانەوە", "", () => back());
+  const run = () => {
+    document.head.appendChild(css);
+    box = document.createElement("div");
+    box.id = "mvol";
+    document.body.appendChild(box);
+    const bar = window.volBar, v0 = window.vol;
+    if (bar) window.volBar = function () { const r = bar.apply(this, arguments); show(S.vol); return r; };
+    // in TV mode volBar already showed the real level; do not overwrite it
+    if (v0) window.vol = function () { const k = shows; const r = v0.apply(this, arguments); if (k === shows) show(S.vol); return r; };
+    // the old style menu lives in the dialog: swap it for the new one every time it appears
+    const d0 = draw;
+    draw = function () {
+      const r = d0.apply(this, arguments);
+      const t = (($("dlg") || {}).textContent || "") + $("tv").textContent;
+      if (t.includes("هێڵی خەت خەت") && t.includes("کەپسوول")) {
+        views[view] = menu;
+        draw();
+      }
       return r;
     };
-    if (window.volBar) window.volBar = wrap(window.volBar);
-    if (window.vol) window.vol = wrap(window.vol);
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
