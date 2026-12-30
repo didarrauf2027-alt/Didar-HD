@@ -1,4 +1,4 @@
-//v:8.7
+//v:9.0
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -488,7 +488,6 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   let running = "";
   try { running = localStorage.upjs || ""; } catch (e) {}
   const card = (title, text) => {
-    return; // 8.3: only the blue new-version box is shown
     const box = document.createElement("div");
     box.style.cssText = "position:fixed;left:50%;top:6vh;transform:translateX(-50%);z-index:99999;display:flex;gap:14px;align-items:center;direction:rtl;padding:14px 24px;border-radius:20px;background:linear-gradient(135deg,#222a78,#0b0d3a);border:2px solid #ffe445;box-shadow:0 10px 34px #000b;color:#fff;font-family:Vazirmatn,sans-serif;animation:up-in .5s ease-out;white-space:nowrap";
     box.innerHTML = '<span style="font-size:34px">✨</span><div><b style="display:block;font-size:20px;color:#ffe445"></b><span class="upt" style="font-size:15px"></span></div>';
@@ -508,8 +507,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       if (!ver(c) || c === running || ver(c).localeCompare(ver(running), undefined, { numeric: true }) < 0 || (view !== "full" && view !== "info")) return; // never go back to an older version
       busy = true;
       localStorage.upjs = c;
-      card("وەشانی " + ver(c) + " گەیشت", "ئەپەکە خۆی نوێ دەبێتەوە…");
-      setTimeout(() => location.reload(), 4000);
+            setTimeout(() => location.reload(), 4000);
     } catch (e) {}
   };
   setTimeout(check, 12000);
@@ -1025,8 +1023,11 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const css = document.createElement("style");
   const I = "#tv#tv#tv #info#info#info#info";
   css.textContent =
-    I + "{border:2px solid #a855f7!important;border-radius:24px!important;box-shadow:none!important;outline:0!important;border-image:none!important}" +
-    I + "::before," + I + "::after{content:none!important;display:none!important}" +
+    I + "{border:2px solid transparent!important;border-radius:24px!important;box-shadow:none!important;outline:0!important;border-image:none!important}" +
+    I + "::before{content:none!important;display:none!important}" +
+    // moving LED light around the edge
+    I + "::after{content:''!important;display:block!important;position:absolute!important;inset:-2px!important;width:auto!important;height:auto!important;padding:3px!important;border-radius:24px!important;pointer-events:none;background:linear-gradient(90deg,#ff004c,#ff9d00,#ffee00,#22ff66,#00e5ff,#3b6bff,#c23dff,#ff004c) 0 0/200% 100%!important;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ledrun 2.5s linear infinite}" +
+    "@keyframes ledrun{to{background-position:200% 0}}" +
     I + ">div{box-shadow:none!important;outline:0!important;border-left:0!important;border-right:0!important}" +
     I + ">div:first-child{border-top:0!important}" +
     I + ">div:first-child::before{content:none!important}";
@@ -1124,6 +1125,42 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     const d0 = draw;
     draw = function () { const r = d0.apply(this, arguments); slow(); return r; };
     slow();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 8.9: the second strip drawn behind the channel strip is hidden
+(() => {
+  const run = () => {
+    const info = $("info");
+    const sync = () => {
+      const d = document.getElementById("d5i");
+      if (!d) return;
+      const want = info.classList.contains("hide") || getComputedStyle(info).display == "none" ? "" : "hidden";
+      if (d.style.visibility != want) d.style.visibility = want;
+    };
+    new MutationObserver(sync).observe($("tv"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    sync();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 9.0: smaller hold circle with the Didar logo and its name underneath
+(() => {
+  const css = document.createElement("style");
+  css.textContent =
+    "#tv#tv #vodhold{width:60px;height:60px;line-height:60px;overflow:visible;bottom:40px}" +
+    "#tv#tv #vodhold::before{inset:4px;background:#000}" +
+    "#tv#tv #vodhold::after{content:''!important;position:absolute;inset:12px;background:var(--d) center/contain no-repeat}" +
+    "#vodhold .vname{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;direction:ltr;font:800 14px/1.3 sans-serif;color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000}";
+  document.head.appendChild(css);
+  const run = () => {
+    const box = $("vodhold");
+    if (!box || box.querySelector(".vname")) return;
+    const n = document.createElement("span");
+    n.className = "vname";
+    n.textContent = "DIDAR VOD";
+    box.appendChild(n);
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
