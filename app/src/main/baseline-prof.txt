@@ -1,0 +1,2 @@
+Lcom/didar/iptv/**;
+HSPLcom/didar/iptv/**;->**(**)**
