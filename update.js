@@ -1,4 +1,4 @@
-//v:10.22
+//v:10.24
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1719,57 +1719,83 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   if (document.readyState === "complete") install(); else addEventListener("load", install);
 })();
 ;
-// 10.22: لە Edit دا ئامرازەکان وەک خشتەیەک دەردەکەون و بە ◀ ▶ ▲ ▼ OK کۆنترۆڵ دەکرێن؛ ئاگادارییەکە ناچێتە پشتی لیست
+// 10.23: خشتەی Edit (جوڵاندن، دڵخواز، قوفڵ...) هەمان ڕەنگی لیستی کەناڵەکان وەردەگرێت
 (() => {
   const install = () => {
-    let at = -1, was = false;
     const css = document.createElement("style");
-    const B = "#tv#tv#tv#tv #list#list#list .cbar.dgrid";
-    css.textContent = B + "{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}" +
-      B + " button{height:42px!important;font-size:16px!important;transform:none!important}" +
-      B + " button.dfoc{background:#ffe445!important;color:#111!important;outline:3px solid #fff!important}" +
-      B + "::after{content:'◀ ▶ ▲ ▼ هەڵبژاردن · OK کردن · Back بۆ لیست';grid-column:1/-1;text-align:center;direction:rtl;font-size:13px;color:#ffe445}" +
-      ".dhide{visibility:hidden!important}";
+    const D = "#dlg#dlg#dlg#dlg";
+    css.textContent =
+      D + " .dl-box{background:var(--dl-bg)!important;border-color:var(--dl-line)!important;border-radius:var(--dl-rad)!important}" +
+      D + " .dl-head{background:transparent!important}" +
+      D + " .dl-row:not(.on):not(.foc):not(.vsel){background:var(--dl-row)!important;border:1px solid var(--dl-rowline)!important;color:#fff!important}";
     document.head.appendChild(css);
-    const buttons = () => [...document.querySelectorAll("#list .cbar button")];
-    const editing = () => view === "list" && !!document.querySelector('#list .cbar [data-key="Up"]');
-    const holding = () => !!document.querySelector("#list .items .it.mv");
+    const painted = (s) => s.backgroundImage !== "none" || !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor);
+    const root = document.documentElement.style;
+    // ڕەنگەکان ڕاستەوخۆ لە لیستی کەناڵەکان دەخوێنرێنەوە، بۆیە لەگەڵ هەموو ڕووکارێک دەگۆڕێن
+    const learn = () => {
+      const l = $("list");
+      if (view !== "list" || !l) return;
+      const panel = [l, ...l.children].find((e) => painted(getComputedStyle(e)));
+      const row = l.querySelector(".items .it:not(.on):not(.now)");
+      if (panel) {
+        const s = getComputedStyle(panel);
+        root.setProperty("--dl-bg", s.background);
+        root.setProperty("--dl-line", s.borderTopColor);
+        root.setProperty("--dl-rad", s.borderTopLeftRadius);
+      }
+      if (row) {
+        const s = getComputedStyle(row);
+        root.setProperty("--dl-row", s.background);
+        root.setProperty("--dl-rowline", s.borderTopColor);
+      }
+    };
+    const dlg = $("dlg");
     const paint = () => {
-      const on = editing(), bar = document.querySelector("#list .cbar");
-      if (on && !was) at = 0;
-      if (!on) at = -1;
-      was = on;
-      if (bar) bar.classList.toggle("dgrid", on);
-      buttons().forEach((b, i) => b.classList.toggle("dfoc", i === at));
-      // شاردنەوەی ئاگادارییە کۆنەکە کە دەچووە پشتی لیست
-      document.querySelectorAll(".dhide").forEach((e) => e.classList.remove("dhide"));
-      if (on) document.querySelectorAll("#tv *").forEach((e) => {
-        if (!e.childElementCount && /OK\s*:/.test(e.textContent) && /هەڵگرتن/.test(e.textContent)) e.classList.add("dhide");
+      if (!dlg || !/Move Mode|Reset Order|دەستکاری کەناڵ/.test(dlg.textContent)) {
+        if (dlg) dlg.querySelectorAll(".dl-box,.dl-head,.dl-row").forEach((e) => e.classList.remove("dl-box", "dl-head", "dl-row"));
+        return;
+      }
+      [dlg, ...dlg.querySelectorAll("*")].forEach((e) => {
+        if (/dl-(box|head|row)/.test(e.className) || e.matches(".on,.foc,.vsel") || !painted(getComputedStyle(e))) return;
+        if (e.matches(".it,button,[data-i]")) e.classList.add("dl-row");
+        else if (e.offsetHeight > 160 && e.offsetWidth < innerWidth * 0.9) e.classList.add("dl-box");
+        else if (e.offsetHeight > 8 && e.offsetHeight <= 160) e.classList.add("dl-head");
       });
     };
     const d0 = draw;
-    draw = function () { const r = d0.apply(this, arguments); paint(); return r; };
-    const k0 = key;
-    key = function (k) {
-      if (!editing() || holding()) return k0.apply(this, arguments);
-      const b = buttons(), n = b.length;
-      if (at >= 0) {
-        if (k === "Left" || k === "Right") { if ((at ^ 1) < n) at ^= 1; return paint(); }
-        if (k === "Up") { if (at >= 2) at -= 2; return paint(); }
-        if (k === "Down") { at = at + 2 < n ? at + 2 : -1; return paint(); }
-        if (k === "Back") { at = -1; return paint(); }
-        if (k === "OK") {
-          const x = b[at].dataset.key;
-          if (x === "R") at = -1; // دوای هەڵگرتن بگەڕێوە ناو لیست
-          k0(x);
-          return paint();
-        }
-        return k0.apply(this, arguments);
-      }
-      if (k === "Left" || k === "Right" || (k === "Up" && sel === 0)) { at = 0; return paint(); }
-      return k0.apply(this, arguments);
-    };
+    draw = function () { const r = d0.apply(this, arguments); learn(); paint(); return r; };
+    if (dlg) new MutationObserver(paint).observe(dlg, { childList: true, subtree: true });
     draw();
+  };
+  if (document.readyState === "complete") install(); else addEventListener("load", install);
+})();
+;
+// 10.24: ٨ کەناڵ، هێڵی S و Q ی درێژ، ڕۆژ و بەروار و ساڵ لە جێی بانگی بەیانی
+(() => {
+  const install = () => {
+    const T = "#tv".repeat(25), R = T + " #list.ls90 .items .it", css = document.createElement("style");
+    css.textContent =
+      R + "{height:calc(12.5% - 3px)!important;flex:0 0 calc(12.5% - 3px)!important;min-height:0!important}" +
+      T + " .d5r i{flex:1!important;height:14px!important;border:0!important;border-radius:14px!important;background:#ffffff44!important;-webkit-mask:none!important;mask:none!important;overflow:hidden!important}" +
+      T + " .d5r u{display:block!important;height:100%!important;border-radius:14px!important;-webkit-mask:none!important;mask:none!important;box-shadow:none!important}" +
+      T + " .d5r:first-of-type u{background:#ffe033!important}" +
+      T + " .d5r:last-of-type u{background:#4ade80!important}" +
+      ".ddate{display:block;direction:rtl;text-align:center;color:#ffe033;font:700 14px Vazirmatn,sans-serif;white-space:nowrap}.ddate span{margin:0 4px}";
+    document.body.appendChild(css);
+    const days = ["یەکشەممە", "دووشەممە", "سێشەممە", "چوارشەممە", "پێنجشەممە", "هەینی", "شەممە"];
+    const bang = /(بەیانی|خۆرهەڵات|نیوەڕۆ|عەسر|ئێوارە|مەغریب|شێوان|خەوتنان|عیشا)/;
+    const hit = (e) => bang.test(e.textContent) && /\d{1,2}:\d{2}/.test(e.textContent);
+    const fix = () => {
+      const tv = $("tv");
+      if (!tv) return;
+      const d = new Date();
+      const html = '<span class="ddate"><span>' + days[d.getDay()] + '</span><span dir="ltr">' + d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() + "</span></span>";
+      tv.querySelectorAll("*").forEach((e) => {
+        if (!e.closest("#dlg,.items") && hit(e) && ![...e.children].some(hit)) e.innerHTML = html;
+      });
+    };
+    new MutationObserver(fix).observe($("tv"), { childList: true, characterData: true, subtree: true });
+    fix();
   };
   if (document.readyState === "complete") install(); else addEventListener("load", install);
 })();
