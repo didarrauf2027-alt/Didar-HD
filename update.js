@@ -1,4 +1,4 @@
-//v:6.4
+//v:6.3
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -595,12 +595,3 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
 })();
 
 (()=>{const c=document.createElement("style");c.textContent="#tv.d5 #list .d5q.FHD{color:#ffe033}#tv.d5 #list .d5q.HD{color:#7dd3fc}#tv.d5 #list .d5q.SD{color:#cbd5e1}#tv.d5 #list .d5q.\\34 K{color:#ff8ad8}#tv.d5 #list .d5q.؟{color:#ffffff80}";document.head.appendChild(c)})();
-
-// 6.4: شریت بە ڕەنگی لیست + هێڵی ڕەنگاوڕەنگی سەرەوە
-(() => {
-  const c = document.createElement("style");
-  c.textContent =
-    "#tv#tv.d5:not([data-roy]) #info#info#info,#tv#tv.d5[data-roy='0'] #info#info#info{background:#161b26f2!important;border:2px solid #ffffff40!important}" +
-    "#tv#tv.d5 #info#info#info:after{content:'';position:absolute;left:20px;right:20px;top:0;height:4px;border-radius:4px;pointer-events:none;background:linear-gradient(90deg,#ff3df2,#ffe033,#35e0ff)}";
-  document.head.appendChild(c);
-})();
