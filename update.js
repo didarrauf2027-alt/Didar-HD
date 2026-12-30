@@ -1,4 +1,4 @@
-//v:7.7
+//v:8.2
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -838,6 +838,182 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     const d0 = draw;
     draw = function () { const r = d0.apply(this, arguments); paint(); return r; };
     paint();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 7.8: Didar VOD - search first, keyboard opens at once, current section marked
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "#dlg.mfull .vs .it.vsel:not(.on){background:#ffd60a33!important;box-shadow:inset 0 0 0 2px #ffd60a!important;color:#ffd60a!important;font-weight:700}";
+  document.head.appendChild(css);
+  let searching = false;
+  const fix = () => {
+    const d = $("dlg"), side = d && d.querySelector(".vs");
+    if (!side || !d.classList.contains("mfull")) { searching = false; return; }
+    const list = [...side.querySelectorAll("[data-i]")];
+    const find = (t) => list.find((b) => b.textContent.includes(t));
+    const home = find("سەرەکی"), find1 = find("گەڕان");
+    if (home && find1) side.insertBefore(find1, home);
+    list.forEach((b) => b.classList.toggle("vsel", b.textContent.includes("●")));
+    const q = $("mq");
+    if (!q) { searching = false; return; }
+    d.querySelectorAll(".vc > button[data-i]").forEach((b) => b.remove());
+    if (searching) return;
+    searching = true;
+    setTimeout(() => {
+      const i = $("mq"), k = document.getElementById("osk");
+      if (i && window.oskOpen && !(k && k.getClientRects().length)) window.oskOpen(i);
+    }, 50);
+  };
+  const run = () => {
+    const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); fix(); return r; };
+    fix();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 7.9: film page silent, Kurdish description, matching colours, one Back to films
+(() => {
+  const run = () => {
+    let lastLive = vod(ch[cur] || {}) ? -1 : cur, stopped = false;
+    const stop = () => {
+      try { if (window.Native && Native.stopPlay) Native.stopPlay(); } catch (e) {}
+      $("vid").pause();
+      stopped = true;
+    };
+    // same background as the channel list on the player strip and the loading screen
+    const paint = () => {
+      const l = $("list");
+      if (!l) return;
+      const c = getComputedStyle(l);
+      ["pl", "ld"].forEach((id) => {
+        const e = $(id);
+        if (!e) return;
+        const bg = c.backgroundColor, img = c.backgroundImage;
+        // the loading screen covers the video, so it must not be see-through
+        e.style.setProperty("background-color", id == "ld" ? bg.replace(/^rgba\((.+),[^,]+\)$/, "rgb($1)") : bg, "important");
+        e.style.setProperty("background-image", img, "important");
+      });
+    };
+    // Kurdish (Sorani) translation of the film description and genre
+    const cache = {};
+    const translate = async (text) => {
+      if (cache[text]) return cache[text];
+      const u = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ckb&dt=t&q=" + encodeURIComponent(text);
+      const raw = typeof net == "function" ? await net(u) : await (await fetch(u)).text();
+      return (cache[text] = JSON.parse(raw)[0].map((x) => x[0]).join(""));
+    };
+    const kurdish = (e) => {
+      const t = e.textContent.trim();
+      if (e.dataset.tr || !/[A-Za-z]{3}/.test(t)) return;
+      e.dataset.tr = "1";
+      translate(t).then((r) => { e.textContent = r; e.dir = "rtl"; }).catch(() => {});
+    };
+    let box = null;
+    new MutationObserver(() => {
+      const m = document.getElementById("mdet");
+      if (!m) { box = null; return; }
+      if (m !== box) { box = m; stop(); }
+      m.querySelectorAll("p, .tags em").forEach(kurdish);
+    }).observe(document.body, { childList: true, subtree: true });
+    const d0 = draw;
+    draw = function () {
+      const r = d0.apply(this, arguments);
+      paint();
+      if (ch[cur] && !vod(ch[cur])) lastLive = cur;
+      // leaving the film section: start the live channel again
+      if (stopped && (view == "full" || view == "info")) setTimeout(() => {
+        if (!stopped || (view != "full" && view != "info")) return;
+        stopped = false;
+        if (ch[cur] && !vod(ch[cur])) tune(cur);
+      }, 0);
+      return r;
+    };
+    // one Back while a film plays returns to the film section
+    const b0 = back;
+    back = function () {
+      if (!document.getElementById("mdet") && ch[cur] && vod(ch[cur]) && ["full", "info", "off"].includes(view)) {
+        stop();
+        $("ld").style.display = "none";
+        $("pl").style.display = "none";
+        if (lastLive >= 0) cur = lastLive;
+        past.length = 0;
+        go("movies");
+        return true;
+      }
+      return b0.apply(this, arguments);
+    };
+    paint();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 8.0: Kurdish calendar date next to the weather
+(() => {
+  const M = ["خاکەلێوە","گوڵان","جۆزەردان","پووشپەڕ","گەلاوێژ","خەرمانان","ڕەزبەر","گەڵاڕێزان","سەرماوەز","بەفرانبار","ڕێبەندان","ڕەشەمێ"];
+  const kdate = (now) => {
+    try {
+      const p = new Intl.DateTimeFormat("en-US-u-ca-persian", { year: "numeric", month: "numeric", day: "numeric" }).formatToParts(now);
+      const g = (t) => parseInt(p.find((x) => x.type == t).value, 10);
+      const y = g("year"), m = g("month"), d = g("day");
+      if (y > 1300 && y < 1600) return { d, m: M[m - 1], y: y + 1321 };
+    } catch (e) {}
+    let y = now.getFullYear();
+    const today = Date.UTC(y, now.getMonth(), now.getDate());
+    if (today < Date.UTC(y, 2, 21)) y--;
+    const n = Math.round((today - Date.UTC(y, 2, 21)) / 864e5);
+    const m = n < 186 ? Math.floor(n / 31) : 6 + Math.floor((n - 186) / 30);
+    return { d: (n < 186 ? n % 31 : (n - 186) % 30) + 1, m: M[Math.min(m, 11)], y: y + 700 };
+  };
+  const css = document.createElement("style");
+  css.textContent = ".kdate{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:10px;white-space:nowrap;text-align:center;direction:rtl;line-height:1.35;pointer-events:none}.kdate b{display:block;font-size:17px!important;color:#ffd60a}.kdate small{display:block;font-size:13px!important}";
+  document.head.appendChild(css);
+  const add = () => {
+    const k = kdate(new Date());
+    const html = "<b>" + k.m + "</b>";
+    document.querySelectorAll("#info *, #sq *, #d5i *").forEach((e) => {
+      if (e.childElementCount || e.closest(".kdate")) return;
+      const t = e.textContent.trim();
+      if (t.length > 9 || !/\d°$/.test(t)) return;
+      const host = e.parentElement;
+      let x = host.querySelector(":scope > .kdate");
+      if (!x) {
+        x = document.createElement("div");
+        x.className = "kdate";
+        if (getComputedStyle(host).position == "static") host.style.position = "relative";
+        host.appendChild(x);
+      }
+      if (x.dataset.v != html) { x.dataset.v = html; x.innerHTML = html; }
+    });
+  };
+  const run = () => {
+    new MutationObserver(add).observe($("tv"), { childList: true, subtree: true });
+    add();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 8.1: the year next to the day and month
+(() => {
+  const css = document.createElement("style");
+  css.textContent = ".gyear{display:inline-block;direction:ltr;margin:0 6px;padding:0 8px;border-radius:10px;background:linear-gradient(#ffe58a,#d39b12);color:#111!important;font:800 .9em/1.5 sans-serif;vertical-align:middle;text-shadow:none}";
+  document.head.appendChild(css);
+  const add = () => {
+    const y = String(new Date().getFullYear());
+    document.querySelectorAll("#info *, #sq *, #d5i *, #dtool").forEach((e) => {
+      if (e.childElementCount || e.classList.contains("gyear")) return;
+      if (!/شەممە|هەینی/.test(e.textContent) || !/\d{1,2}\/\d{1,2}/.test(e.textContent)) return;
+      const b = document.createElement("span");
+      b.className = "gyear";
+      b.textContent = y;
+      e.appendChild(b);
+    });
+  };
+  const run = () => {
+    new MutationObserver(add).observe($("tv"), { childList: true, subtree: true });
+    add();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
