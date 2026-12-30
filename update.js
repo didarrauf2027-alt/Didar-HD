@@ -1,4 +1,4 @@
-//v:7.4
+//v:7.5
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -801,6 +801,17 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     });
     watch.observe($("tv"), { childList: true, subtree: true });
     apply(); draw();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+
+// 7.5: ◀ ▶ دەنگ. ئەگەر APK دەنگی تیڤی نەزانێت، دەنگی ناو ئەپ کەم و زیاد دەکات
+(() => {
+  const run = () => {
+    const bar = window.volBar;
+    if (!window.Native || Native.tvVolume || !bar) return;
+    vol = function (d) { if (!Number.isFinite(S.vol)) S.vol = 100; bar(d); };
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
