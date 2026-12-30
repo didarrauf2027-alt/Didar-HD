@@ -1,4 +1,4 @@
-//v:8.2
+//v:8.7
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -488,6 +488,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   let running = "";
   try { running = localStorage.upjs || ""; } catch (e) {}
   const card = (title, text) => {
+    return; // 8.3: only the blue new-version box is shown
     const box = document.createElement("div");
     box.style.cssText = "position:fixed;left:50%;top:6vh;transform:translateX(-50%);z-index:99999;display:flex;gap:14px;align-items:center;direction:rtl;padding:14px 24px;border-radius:20px;background:linear-gradient(135deg,#222a78,#0b0d3a);border:2px solid #ffe445;box-shadow:0 10px 34px #000b;color:#fff;font-family:Vazirmatn,sans-serif;animation:up-in .5s ease-out;white-space:nowrap";
     box.innerHTML = '<span style="font-size:34px">✨</span><div><b style="display:block;font-size:20px;color:#ffe445"></b><span class="upt" style="font-size:15px"></span></div>';
@@ -1007,13 +1008,122 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       if (!/شەممە|هەینی/.test(e.textContent) || !/\d{1,2}\/\d{1,2}/.test(e.textContent)) return;
       const b = document.createElement("span");
       b.className = "gyear";
-      b.textContent = y;
-      e.appendChild(b);
+      const d = e.textContent.match(/\d{1,2}\/\d{1,2}/)[0];
+      b.textContent = d + "/" + y;
+      e.replaceChildren(e.textContent.replace(d, "").trim() + " ", b);
     });
   };
   const run = () => {
     new MutationObserver(add).observe($("tv"), { childList: true, subtree: true });
     add();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 8.4: one frame only on the channel strip (no second border or line on top of it)
+(() => {
+  const css = document.createElement("style");
+  const I = "#tv#tv#tv #info#info#info#info";
+  css.textContent =
+    I + "{border:2px solid #a855f7!important;border-radius:24px!important;box-shadow:none!important;outline:0!important;border-image:none!important}" +
+    I + "::before," + I + "::after{content:none!important;display:none!important}" +
+    I + ">div{box-shadow:none!important;outline:0!important;border-left:0!important;border-right:0!important}" +
+    I + ">div:first-child{border-top:0!important}" +
+    I + ">div:first-child::before{content:none!important}";
+  const add = () => document.head.appendChild(css);
+  if (document.readyState === "complete") add(); else addEventListener("load", add);
+})();
+
+// 8.5: VOD opens on the main page, no TV keyboard in search, round hold indicator
+(() => {
+  const css = document.createElement("style");
+  css.textContent =
+    "#dlg .vsearch{display:none!important}" +
+    "#tv #vodhold{width:84px;height:84px;padding:0!important;border:0!important;border-radius:50%!important;font-size:0!important;line-height:84px;background:conic-gradient(#ffc91f var(--p,0%),#ffffff33 0)!important}" +
+    "#tv #vodhold::before{content:'';position:absolute;inset:6px;border-radius:50%;background:#000d}" +
+    "#tv #vodhold::after{content:'\\1F3AC';position:absolute;inset:0;font-size:32px}" +
+    "#tv #vodhold u{display:none!important}";
+  document.head.appendChild(css);
+  // the app's own keyboard only: a read-only field never opens the TV keyboard
+  const quiet = () => ["q", "mq"].forEach((id) => {
+    const i = document.getElementById(id);
+    if (i && !i.readOnly) { i.readOnly = true; i.setAttribute("inputmode", "none"); }
+  });
+  const run = () => {
+    new MutationObserver(quiet).observe(document.body, { childList: true, subtree: true });
+    quiet();
+    const box = $("vodhold"), bar = box && box.querySelector("i");
+    if (bar) new MutationObserver(() => box.style.setProperty("--p", bar.style.width || "0%"))
+      .observe(bar, { attributes: true, attributeFilter: ["style"] });
+    let wasFilms = false;
+    const d0 = draw;
+    draw = function () {
+      const r = d0.apply(this, arguments);
+      quiet();
+      const films = view == "movies" || view == "mcat";
+      const entered = films && !wasFilms;
+      wasFilms = films;
+      // coming in from outside never starts on the search page
+      if (entered && $("mq")) setTimeout(() => {
+        const home = [...document.querySelectorAll("#dlg .vs [data-i]")].find((b) => b.textContent.includes("سەرەکی"));
+        if (home) home.click();
+      }, 0);
+      return r;
+    };
+    // Up on the first row of posters stays there instead of jumping to search
+    const k0 = key;
+    key = function (k) {
+      if (k == "Up" && (view == "movies" || view == "mcat") && !$("mq") && !document.getElementById("osk")) {
+        const on = document.querySelector("#dlg .vc [data-i].on");
+        const top = document.querySelector("#dlg .vc .vr");
+        if (on && top && top.contains(on) && on.offsetTop == top.querySelector("[data-i]").offsetTop) return;
+      }
+      return k0.apply(this, arguments);
+    };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 8.6: in film search, OK on a highlighted film opens it instead of the keyboard
+(() => {
+  const run = () => {
+    const k0 = key;
+    key = function (k) {
+      const films = view == "movies" || view == "mcat", i = document.getElementById("mq");
+      const osk = document.getElementById("osk");
+      if (films && i && !(osk && osk.getClientRects().length) && ["OK", "Up", "Down", "Left", "Right"].includes(k)) {
+        const on = document.querySelector("#dlg [data-i].on");
+        if (on) {
+          // the hidden text field must not keep the focus while a film is chosen
+          i.blur();
+          if (k == "OK") { sel = +on.dataset.i; on.click(); return; }
+        }
+      }
+      return k0.apply(this, arguments);
+    };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 8.7: faster film-search typing - letters appear at once, results follow after a short pause
+(() => {
+  const css = document.createElement("style");
+  css.textContent = "#osk{contain:layout paint;background:#07080c!important}#osk button{transition:none!important}#osk button.on{box-shadow:none!important;outline:3px solid #fff}";
+  document.head.appendChild(css);
+  const run = () => {
+    let timer = 0;
+    const slow = () => {
+      const i = document.getElementById("mq");
+      if (!i || !i.oninput || i.oninput.slowed) return;
+      const search = i.oninput;
+      // shorter than the 300 ms wait after the done key, so the last letter is never lost
+      const later = (e) => { clearTimeout(timer); timer = setTimeout(() => { if (i.isConnected) search.call(i, e); }, 220); };
+      later.slowed = true;
+      i.oninput = later;
+    };
+    const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); slow(); return r; };
+    slow();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
