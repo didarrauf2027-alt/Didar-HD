@@ -1452,3 +1452,47 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
+
+// glass lists in the theme colour + coloured volume level
+(() => {
+  // theme number: [surface, accent, second accent]
+  const C = {
+    8: ["#050506", "#f4f4f5", "#d4d4d8"], 9: ["#0b1222", "#3b82f6", "#2563eb"],
+    10: ["#0f172a", "#ffffff", "#cbd5e1"], 11: ["#1e1f23", "#a1a1aa", "#71717a"],
+    12: ["#13101f", "#8b5cf6", "#6366f1"], 13: ["#0a1513", "#10b981", "#0d9488"],
+    14: ["#180e13", "#f43f5e", "#db2777"], 15: ["#0a141a", "#06b6d4", "#0284c7"],
+    16: ["#15110e", "#ff8a1f", "#f4511e"], 17: ["#0e1020", "#7c3aed", "#06b6d4"]
+  };
+  const css = document.createElement("style");
+  css.textContent = Object.entries(C).map(([n, [bg, a, b]]) => {
+    const t = '#tv#tv#tv#tv#tv.d5[data-roy="' + n + '"] ';
+    return t + "#list#list#list#list#list{background:linear-gradient(160deg," + a + "40," + bg + "73 45%," + b + "33)!important;" +
+      "border:1px solid #ffffff59!important;box-shadow:inset 0 1px 0 #ffffff59,0 12px 32px #00000059!important;" +
+      "-webkit-backdrop-filter:blur(18px) saturate(160%)!important;backdrop-filter:blur(18px) saturate(160%)!important}";
+  }).join("") +
+    ".glassvol.glassvol .volfill.volfill{background:linear-gradient(90deg,var(--va,#06b6d4),var(--vb,#3b82f6))!important;" +
+    "box-shadow:0 0 12px var(--va,#06b6d4)!important}";
+
+  const run = () => {
+    document.head.appendChild(css);
+    const paint = () => {
+      const c = C[S.roy] || ["", "#06b6d4", "#3b82f6"];
+      document.querySelectorAll(".glassvol").forEach((box) => {
+        box.style.setProperty("--va", c[1]);
+        box.style.setProperty("--vb", c[2]);
+        box.querySelectorAll("*").forEach((e) => {
+          if (e.style.width.endsWith("%") && e.style.width !== "100%" || e.style.height.endsWith("%") && e.style.height !== "100%")
+            e.classList.add("volfill");
+        });
+      });
+    };
+    const wrap = (f) => function () {
+      const r = f.apply(this, arguments);
+      paint();
+      return r;
+    };
+    if (window.volBar) window.volBar = wrap(window.volBar);
+    if (window.vol) window.vol = wrap(window.vol);
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
