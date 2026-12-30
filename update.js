@@ -1,4 +1,4 @@
-//v:6.7
+//v:6.9
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -649,10 +649,36 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     $("tv").dataset.roy = S.roy || 0;
     // دەنگی ناو ئەپ هەمیشە تەواوە؛ دوگمەی دەنگی ڕیمۆتی تیڤی کۆنترۆڵی دەکات
     S.vol = 100;
-    vol = function () {};
+    window.volBar = window.volBar || vol;
+    // ئەگەر APK پشتگیری دەنگی تیڤی بکات، ◀ ▶ دەنگی تیڤی دەگۆڕن
+    window.__tvvol = (p) => {
+      S.vol = p; volBar(0);
+      S.vol = 100; $("vid").volume = 1;
+      if (window.Native) Native.volume(100);
+      save();
+    };
+    vol = function (d) { if (window.Native && Native.tvVolume) __tvvol(Native.tvVolume(d > 0 ? 1 : -1)); };
     $("vid").volume = 1;
     if (window.Native) Native.volume(100);
     save(); skin(); draw();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 6.9: ستایلی هەڵبژێردراو دەمێنێتەوە تا خۆت دەیگۆڕیت (بنەڕەت: DIDAR زەرد و سەوز S/Q)
+(() => {
+  const run = () => {
+    // APKـەکە لە کاتی کردنەوەدا ستایلی 90 دەگۆڕێت، بۆیە لێرە دەیگەڕێنینەوە
+    if (S.myls === undefined) { S.myls = 90; S.myroy = 0; }
+    S.ls = S.myls; S.roy = S.myroy || 0;
+    $("tv").dataset.roy = S.roy;
+    save(); skin();
+    const d9 = draw;
+    draw = function () {
+      d9.apply(this, arguments);
+      if (S.ls !== S.myls || (S.roy || 0) !== S.myroy) { S.myls = S.ls; S.myroy = S.roy || 0; save(); }
+    };
+    draw();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
