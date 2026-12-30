@@ -1,4 +1,4 @@
-//v:10.10
+//v:10.11
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1532,6 +1532,22 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     // segmented tower
     "#mvol.tower{width:110px;padding:14px}#mvol.tower i{width:80px;height:230px;background:#ffffff26;-webkit-mask:repeating-linear-gradient(0deg,#000 0 15px,#0000 15px 23px);mask:repeating-linear-gradient(0deg,#000 0 15px,#0000 15px 23px)}" +
     "#mvol.tower i:after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--p);background:linear-gradient(0deg,var(--b),var(--a))}";
+  // smaller, softer, and each style has its own place inside the TV safe area
+  const at = (name, pos, origin, move) => "#mvol." + name + "{top:auto;right:auto;bottom:auto;left:auto;" + pos +
+    ";transform-origin:" + origin + ";transform:" + (move || "") + " scale(.7)}";
+  css.textContent +=
+    "#mvol{font-size:28px;text-shadow:0 2px 8px #0009;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -12px 24px #ffffff0d,0 0 24px color-mix(in srgb,var(--a) 40%,transparent),0 10px 28px #0006!important}" +
+    "#mvol i{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--a) 65%,transparent))}" +
+    at("ring", "top:6%;right:5%", "top right") +
+    at("wave", "top:6%;left:5%", "top left") +
+    at("arc", "top:6%;left:50%", "top center", "translateX(-50%)") +
+    at("line", "bottom:7%;left:50%", "bottom center", "translateX(-50%)") +
+    at("pill", "top:50%;right:4%", "center right", "translateY(-50%)") +
+    at("tower", "top:50%;left:4%", "center left", "translateY(-50%)") +
+    at("liquid", "bottom:7%;left:5%", "bottom left") +
+    at("steps", "bottom:7%;right:5%", "bottom right") +
+    at("batt", "top:27%;right:5%", "top right") +
+    at("dots", "bottom:24%;left:50%", "bottom center", "translateX(-50%)");
   let box, timer, shows = 0;
   const show = (value) => {
     const n = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
