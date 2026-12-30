@@ -1,4 +1,4 @@
-//v:6.9
+//v:7.1
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -679,6 +679,108 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       if (S.ls !== S.myls || (S.roy || 0) !== S.myroy) { S.myls = S.ls; S.myroy = S.roy || 0; save(); }
     };
     draw();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 7.0: S/Q ی ناو لیست وەک هی شریت (خانە خانە، زەرد و سەوز، جووڵاو) + شریت دوای داخستنی لیست
+(() => {
+  const run = () => {
+    const css = document.createElement("style");
+    const R = "#tv#tv #list#list .d5r ";
+    css.textContent =
+      R + "i{height:12px!important;border-radius:0!important;background:#ffffff30!important;overflow:hidden;" +
+      "-webkit-mask:repeating-linear-gradient(90deg,#000 0 11px,#0000 11px 14px);mask:repeating-linear-gradient(90deg,#000 0 11px,#0000 11px 14px)}" +
+      R + "u{border-radius:0!important;transition:width .8s ease}" +
+      R + "span{font-weight:700;min-width:42px;text-align:right}";
+    document.head.appendChild(css);
+    let last = [sigS, sigQ];
+    const paint = () => {
+      document.querySelectorAll("#list .d5r").forEach((r, i) => {
+        const v = Math.round(last[i]);
+        r.querySelector("u").style.width = v + "%";
+        r.querySelector("span").textContent = v + "%";
+      });
+    };
+    setInterval(() => {
+      if (view !== "list") return;
+      last = [wifi(), sigQ];
+      paint();
+    }, 1000);
+    let was = view;
+    const d10 = draw;
+    draw = function () {
+      const closed = was === "list" && view === "full";
+      was = view;
+      d10.apply(this, arguments);
+      if (view === "list") { last = [wifi(), sigQ]; paint(); }
+      if (closed) go("info");
+    };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 7.1: ستایل و ڕەنگی S و Q بە دەستی خۆت (لە لیست و شریت)
+(() => {
+  const COL = [["زەرد","#ffe033"],["سەوز","#4ade80"],["شین","#38bdf8"],["سوور","#f43f5e"],["مۆر","#c084fc"],["پرتەقاڵی","#fb923c"],["پەمەیی","#f472b6"],["سپی","#ffffff"]];
+  const SH = ["خانە خانە","هێڵی لووس","خاڵ خاڵ","باریک","ئەستووری درەوشاوە","دەزووی ورد"];
+  const mask = (m) => "-webkit-mask:" + m + "!important;mask:" + m + "!important;";
+  const run = () => {
+    if (S.sqS === undefined) { S.sqS = 0; S.sqQ = 1; S.sqSh = 0; save(); }
+    const css = document.createElement("style");
+    const T = "#tv#tv#tv#tv#tv ", I = " .d5r i";
+    const sh = (n, body) => T.trim() + "[data-sqsh='" + n + "']" + I + "{" + body + "}";
+    css.textContent =
+      T + ".d5r{display:flex;gap:8px;align-items:center;direction:ltr;font:700 14px sans-serif;margin:4px 0;min-width:220px}" +
+      T + ".d5r i{flex:1;display:block;height:12px!important;border-radius:0!important;background:#ffffff30!important;overflow:hidden;box-shadow:none!important}" +
+      T + ".d5r u{display:block;height:100%;transition:width .8s ease}" +
+      T + ".d5r span{min-width:42px;text-align:right}" +
+      T + ".d5r[data-k='S'] u{background:var(--sqS)!important}" +
+      T + ".d5r[data-k='Q'] u{background:var(--sqQ)!important}" +
+      sh(0, mask("repeating-linear-gradient(90deg,#000 0 11px,#0000 11px 14px)")) +
+      sh(1, mask("none") + "border-radius:12px!important") +
+      sh(2, mask("radial-gradient(circle 5px,#000 95%,#0000) 0 50%/13px 100%")) +
+      sh(3, mask("none") + "height:5px!important;border-radius:5px!important") +
+      sh(4, mask("none") + "height:15px!important;border-radius:15px!important") +
+      T.trim() + "[data-sqsh='4'] .d5r u{box-shadow:inset 0 5px 4px #ffffff99,inset 0 -4px 4px #0006}" +
+      sh(5, mask("repeating-linear-gradient(90deg,#000 0 3px,#0000 3px 5px)") + "height:16px!important");
+    document.head.appendChild(css);
+    const apply = () => {
+      const t = $("tv");
+      t.style.setProperty("--sqS", COL[S.sqS][1]);
+      t.style.setProperty("--sqQ", COL[S.sqQ][1]);
+      t.dataset.sqsh = S.sqSh;
+    };
+    const row = (k, v) => '<div class="d5r" data-k="' + k + '"><b>' + k + '</b><i><u style="width:' + v + '%"></u></i><span>' + v + '%</span></div>';
+    const vals = () => ({ S: Math.round(+wifi() || 0), Q: Math.round(+sigQ || 0) });
+    const paint = () => {
+      const v = vals();
+      document.querySelectorAll("#info [data-sq]").forEach((e) => { if (!e.querySelector(".d5r")) e.innerHTML = row(e.dataset.sq, v[e.dataset.sq]); });
+      document.querySelectorAll("#list .lsq").forEach((e) => { if (!e.querySelector(".d5r")) e.innerHTML = row("S", v.S) + row("Q", v.Q); });
+      document.querySelectorAll("#list .d5r, #info .d5r").forEach((r) => {
+        const k = r.dataset.k || r.querySelector("b").textContent.trim();
+        r.dataset.k = k;
+        r.querySelector("u").style.width = v[k] + "%";
+        r.querySelector("span").textContent = v[k] + "%";
+      });
+    };
+    const change = (key, len) => { S[key] = (S[key] + 1) % len; save(); apply(); draw(); };
+    views.sqx = () => head("ستایل و ڕەنگی S و Q") +
+      '<div style="padding:6px 14px">' + row("S", 90) + row("Q", 70) + "</div>" +
+      item("▦", "شێواز", SH[S.sqSh], () => change("sqSh", SH.length)) +
+      item('<b style="color:' + COL[S.sqS][1] + '">■</b>', "ڕەنگی S", COL[S.sqS][0], () => change("sqS", COL.length)) +
+      item('<b style="color:' + COL[S.sqQ][1] + '">■</b>', "ڕەنگی Q", COL[S.sqQ][0], () => change("sqQ", COL.length)) +
+      item("↩", "گەڕانەوە", "", () => back());
+    views.bstyle = views.sqx;
+    const set = views.set;
+    views.set = () => set() + item("🎨", "ستایل و ڕەنگی S و Q", "›", () => go("sqx"));
+    const d11 = draw;
+    draw = function () {
+      d11.apply(this, arguments);
+      if (view === "list" || view === "info") paint();
+    };
+    setInterval(() => { if (view === "list" || view === "info") paint(); }, 1000);
+    apply(); draw();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
