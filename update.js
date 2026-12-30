@@ -1,4 +1,4 @@
-//v:9.1
+//v:9.4
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1202,6 +1202,58 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       }
       return r;
     };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 9.4: no LED line around the channel strip + modern colours (dark surface, one accent)
+(() => {
+  // [name, surface, accent, second accent, text on accent, roy number]
+  const C = [
+    ["مۆدێرن: ڕەشی تەواو", "#050506", "#f4f4f5", "#d4d4d8", "#09090b", 8],
+    ["مۆدێرن: شینی شەو", "#0b1222", "#3b82f6", "#2563eb", "#fff", 9],
+    ["مۆدێرن: شووشەیی", "#0f172a", "#ffffffeb", "#ffffffc7", "#0f172a", 10],
+    ["مۆدێرن: ڕەساسی گرافیت", "#1e1f23", "#a1a1aa", "#71717a", "#fff", 11],
+    ["مۆدێرن: مۆر", "#13101f", "#8b5cf6", "#6366f1", "#fff", 12],
+    ["مۆدێرن: زمروود", "#0a1513", "#10b981", "#0d9488", "#fff", 13],
+    ["مۆدێرن: ڕۆز", "#180e13", "#f43f5e", "#db2777", "#fff", 14],
+    ["مۆدێرن: شینی ئاسمانی", "#0a141a", "#06b6d4", "#0284c7", "#fff", 15],
+    ["مۆدێرن: پرتەقاڵی DIDAR", "#15110e", "#ff8a1f", "#f4511e", "#fff", 16],
+    ["مۆدێرن: ئۆرۆرا", "#0e1020", "#7c3aed", "#06b6d4", "#fff", 17]
+  ];
+  const surface = (bg, a, b, n, deg) => n === 10
+    ? "linear-gradient(" + deg + "deg,#ffffff30,#0f172a8c 38%,#0f172ab3)"
+    : "radial-gradient(120% 90% at 0% 0%," + a.slice(0, 7) + "24,#0000 60%),radial-gradient(90% 80% at 100% 100%," + b.slice(0, 7) + "1c,#0000 60%)," + bg;
+  const css = document.createElement("style");
+  const S4 = "#tv#tv#tv #info#info#info#info";
+  css.textContent =
+    S4 + "::after," + S4 + "::before{content:none!important;display:none!important}" +
+    C.map(([, bg, a, b, ink, n]) => {
+      const t = '#tv#tv#tv.d5[data-roy="' + n + '"] ', L = t + "#list#list#list ", on = L + ".items .it.on:not(.mv)";
+      const line = n === 10 ? "#ffffff59" : "#ffffff17";
+      return t + "#list#list#list{background:" + surface(bg, a, b, n, 165) + "!important;border:1px solid " + line + "!important}" +
+        t + "#info#info#info#info{background:" + surface(bg, a, b, n, 180) + "!important;border:1px solid " + line + "!important}" +
+        t + "#info#info#info#info .dn b{background:linear-gradient(135deg," + a + "," + b + ")!important;color:" + ink + "!important}" +
+        L + ".items .it{background:#ffffff0a!important;border:1px solid transparent!important}" +
+        on + "{background:linear-gradient(100deg," + a + "," + b + ")!important;border-color:transparent!important;box-shadow:none!important}" +
+        on + "," + on + " *:not(img){color:" + ink + "!important}" +
+        L + "input{background:#ffffff0f!important;border:1px solid #ffffff1f!important}" +
+        L + ".cbar button{background:#ffffff0f!important;border:1px solid #ffffff1a!important}" +
+        L + ".items{scrollbar-color:" + a + " #ffffff14}";
+    }).join("");
+  const run = () => {
+    // added last, so it wins over the older looks
+    document.head.appendChild(css);
+    const old = views.lstyle;
+    views.lstyle = () => {
+      let h = old();
+      if (C.some((c) => c[5] === S.roy) && S.ls === 90) h = h.replace("✓", "");
+      return h + C.map(([name, bg, a, b, , n]) => item(
+        '<i style="display:block;width:44px;height:28px;border-radius:7px;border:1px solid #ffffff55;background:linear-gradient(120deg,' + bg + " 55%," + a + " 55%," + b + ')"></i>',
+        name, S.ls === 90 && S.roy === n ? "✓" : "",
+        () => { S.ls = 90; S.roy = n; save(); $("tv").dataset.roy = n; skin(); go("info"); })).join("");
+    };
+    draw();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
