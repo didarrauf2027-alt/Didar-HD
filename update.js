@@ -1,4 +1,4 @@
-//v:10.20
+//v:10.22
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1698,4 +1698,78 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     L + " .chl{height:28px!important;flex-basis:48px!important;align-self:center!important;position:relative!important;top:0!important;margin-top:0!important;margin-bottom:0!important}" + L + " .chl img{height:100%!important;max-height:28px!important;width:100%!important;object-fit:contain!important}";
   const add = () => document.body.appendChild(c);
   if (document.readyState === "complete") add(); else addEventListener("load", add);
+})();
+;
+// 10.21: لە «هەموو کەناڵەکان» ژمارەکان بەدوای یەکدا دەچن (١ تا کۆتا)، لە هەر پۆلێکەوە ناگەڕێنەوە ١
+(() => {
+  const install = () => {
+    const d0 = draw;
+    draw = function () {
+      const r = d0.apply(this, arguments);
+      const q = $("q");
+      if (view === "list" && String(cats[cat]).includes("هەموو") && !(q && q.value))
+        document.querySelectorAll("#list .items .it[data-i]").forEach((it) => {
+          const n = it.querySelector(":scope > span:first-child");
+          if (n) n.textContent = +it.dataset.i + 1;
+        });
+      return r;
+    };
+    draw();
+  };
+  if (document.readyState === "complete") install(); else addEventListener("load", install);
+})();
+;
+// 10.22: لە Edit دا ئامرازەکان وەک خشتەیەک دەردەکەون و بە ◀ ▶ ▲ ▼ OK کۆنترۆڵ دەکرێن؛ ئاگادارییەکە ناچێتە پشتی لیست
+(() => {
+  const install = () => {
+    let at = -1, was = false;
+    const css = document.createElement("style");
+    const B = "#tv#tv#tv#tv #list#list#list .cbar.dgrid";
+    css.textContent = B + "{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}" +
+      B + " button{height:42px!important;font-size:16px!important;transform:none!important}" +
+      B + " button.dfoc{background:#ffe445!important;color:#111!important;outline:3px solid #fff!important}" +
+      B + "::after{content:'◀ ▶ ▲ ▼ هەڵبژاردن · OK کردن · Back بۆ لیست';grid-column:1/-1;text-align:center;direction:rtl;font-size:13px;color:#ffe445}" +
+      ".dhide{visibility:hidden!important}";
+    document.head.appendChild(css);
+    const buttons = () => [...document.querySelectorAll("#list .cbar button")];
+    const editing = () => view === "list" && !!document.querySelector('#list .cbar [data-key="Up"]');
+    const holding = () => !!document.querySelector("#list .items .it.mv");
+    const paint = () => {
+      const on = editing(), bar = document.querySelector("#list .cbar");
+      if (on && !was) at = 0;
+      if (!on) at = -1;
+      was = on;
+      if (bar) bar.classList.toggle("dgrid", on);
+      buttons().forEach((b, i) => b.classList.toggle("dfoc", i === at));
+      // شاردنەوەی ئاگادارییە کۆنەکە کە دەچووە پشتی لیست
+      document.querySelectorAll(".dhide").forEach((e) => e.classList.remove("dhide"));
+      if (on) document.querySelectorAll("#tv *").forEach((e) => {
+        if (!e.childElementCount && /OK\s*:/.test(e.textContent) && /هەڵگرتن/.test(e.textContent)) e.classList.add("dhide");
+      });
+    };
+    const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); paint(); return r; };
+    const k0 = key;
+    key = function (k) {
+      if (!editing() || holding()) return k0.apply(this, arguments);
+      const b = buttons(), n = b.length;
+      if (at >= 0) {
+        if (k === "Left" || k === "Right") { if ((at ^ 1) < n) at ^= 1; return paint(); }
+        if (k === "Up") { if (at >= 2) at -= 2; return paint(); }
+        if (k === "Down") { at = at + 2 < n ? at + 2 : -1; return paint(); }
+        if (k === "Back") { at = -1; return paint(); }
+        if (k === "OK") {
+          const x = b[at].dataset.key;
+          if (x === "R") at = -1; // دوای هەڵگرتن بگەڕێوە ناو لیست
+          k0(x);
+          return paint();
+        }
+        return k0.apply(this, arguments);
+      }
+      if (k === "Left" || k === "Right" || (k === "Up" && sel === 0)) { at = 0; return paint(); }
+      return k0.apply(this, arguments);
+    };
+    draw();
+  };
+  if (document.readyState === "complete") install(); else addEventListener("load", install);
 })();
