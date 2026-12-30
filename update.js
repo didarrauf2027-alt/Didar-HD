@@ -1,4 +1,4 @@
-//v:10.31
+//v:10.34
 
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
@@ -265,7 +265,7 @@ setInterval(function(){
  (S.q||(S.q={}))[c.url]=q;save();
  if(view==="info"||view==="list")draw();
  var t=document.querySelector("#tune .n sup");if(t)t.textContent=q;
-},100);
+},500);
 };
 if(document.readyState==="complete") run(); else addEventListener("load",run);
 })();
@@ -377,7 +377,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     document.head.appendChild(css);
     const k5 = key;
     key = function (k) {
-      if (k === "OK" && view === "list" && !document.querySelector("#list .cbar .foc")) {
+      if (k === "OK" && view === "list" && !document.querySelector('#list .cbar .foc, #list .cbar [data-key="Up"]')) {
         const c = shown()[sel];
         if (c) {
           if (c === ch[cur]) { view = "full"; draw(); return; }
@@ -826,6 +826,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     const l = $("list"), d = $("dlg");
     if (!l || !d) return;
     if (d.classList.contains("mfull")) {
+      if (d.dataset.lbg) return;
       const s = getComputedStyle(l);
       P.forEach((p) => d.style.setProperty(p, s.getPropertyValue(p), "important"));
       d.dataset.lbg = "1";
@@ -1375,13 +1376,15 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     if (!d || (view !== "movies" && view !== "mcat")) return;
     // side menu: the first items (search, main, favourites) stay where they are
     const side = d.querySelector(".vs");
-    if (side) {
+    if (side && !side.dataset.sorted) {
+      side.dataset.sorted = "1";
       const cats = [...side.querySelectorAll(":scope > [data-i]")].filter((b) => !/سەرەکی|گەڕان|دڵخواز/.test(b.textContent));
       sorted(cats, (b) => (b.children[1] || b).textContent).forEach((b) => side.appendChild(b));
     }
     // main page: move the category rows, "continue watching" and "new" stay on top
     const page = d.querySelector(".vc");
-    if (page) {
+    if (page && !page.dataset.sorted) {
+      page.dataset.sorted = "1";
       const rows = [...page.querySelectorAll(":scope > h4")]
         .filter((h) => /فیلم\)\s*$/.test(h.textContent) && h.nextElementSibling && h.nextElementSibling.classList.contains("vr"))
         .map((h) => [h, h.nextElementSibling]);
@@ -1679,7 +1682,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       prev = cur;
       cur = n;
       go("info");
-      zt = setTimeout(() => play(cur), 300);
+      zt = setTimeout(() => play(cur), 150);
     };
     addEventListener("keydown", (e) => {
       if ((e.key !== "ChannelUp" && e.key !== "ChannelDown") || out) return;
@@ -1764,7 +1767,8 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       });
     };
     const d0 = draw;
-    draw = function () { const r = d0.apply(this, arguments); learn(); paint(); return r; };
+    let lt = 0;
+    draw = function () { const r = d0.apply(this, arguments); clearTimeout(lt); lt = setTimeout(learn, 250); paint(); return r; };
     if (dlg) new MutationObserver(paint).observe(dlg, { childList: true, subtree: true });
     draw();
   };
@@ -1791,9 +1795,12 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       if (!tv) return;
       const d = new Date();
       const html = '<span class="ddate"><span>' + days[d.getDay()] + '</span><span dir="ltr">' + d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() + "</span></span>";
-      tv.querySelectorAll("*").forEach((e) => {
-        if (!e.closest("#dlg,.items") && hit(e) && ![...e.children].some(hit)) e.innerHTML = html;
+      const w = document.createTreeWalker(tv, NodeFilter.SHOW_ELEMENT, {
+        acceptNode: (e) => e.matches("#dlg,.items") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
       });
+      const found = [];
+      for (let e = w.nextNode(); e; e = w.nextNode()) if (hit(e) && ![...e.children].some(hit)) found.push(e);
+      found.forEach((e) => { e.innerHTML = html; });
     };
     new MutationObserver(fix).observe($("tv"), { childList: true, characterData: true, subtree: true });
     fix();
@@ -1802,7 +1809,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
 })();
 
 ;
-// 10.25: S و Q درێژتر (پانی تەواو)؛ لە Edit دا OK لەسەر کەناڵ خشتەی هەڵبژاردن دەکاتەوە
+// 10.25: S و Q درێژتر (پانی تەواو)
 (() => {
   const install = () => {
     const T = "#tv".repeat(26), css = document.createElement("style");
@@ -1812,56 +1819,17 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       T + " .d5r{margin:3px 0!important}" +
       T + " .d5t{border:0!important;padding:0!important;display:flex!important;justify-content:center;align-items:center;gap:14px}" +
       T + " .d5t b{font-size:20px!important;display:inline!important}" +
-      T + " .d5t small{display:inline!important}" +
-      "#emenu{position:absolute;z-index:100000;top:50%;left:50%;transform:translate(-50%,-50%);width:360px;max-width:90vw;padding:14px;direction:rtl;color:#fff;background:var(--dl-bg,#1b2544);border:2px solid var(--dl-line,#ffffff66);border-radius:22px}" +
-      "#emenu h3{margin:0 0 10px;text-align:center;font-size:18px;color:#ffe033}" +
-      "#emenu div{padding:10px 14px;margin-top:6px;border-radius:14px;background:var(--dl-row,#ffffff18);border:1px solid var(--dl-rowline,#ffffff44);font-size:17px}" +
-      "#emenu div.on{background:#ffe445;color:#111}";
+      T + " .d5t small{display:inline!important}";
     document.body.appendChild(css);
-    let box = null, at = 0, items = [];
-    const k0 = key;
-    const close = () => { if (box) box.remove(); box = null; };
-    const paint = () => box.querySelectorAll("div").forEach((e, i) => e.classList.toggle("on", i === at));
-    const open = (c) => {
-      const fav = () => S.fav.includes(c.n);
-      items = [
-        ["⇅  جوڵاندن", () => {
-          const b = document.querySelector("#list .cbar button");
-          if (b) b.classList.add("foc");
-          k0("OK");
-          if (b) b.classList.remove("foc");
-        }],
-        [fav() ? "★  لابردن لە دڵخوازەکان" : "★  زیادکردن بۆ دڵخوازەکان", () => {
-          if (fav()) S.fav.splice(S.fav.indexOf(c.n), 1); else S.fav.push(c.n);
-          save(); draw();
-        }],
-        ["✔  تەواو (دەرچوون لە Edit)", () => k0("Y")],
-      ];
-      at = 0;
-      box = document.createElement("section");
-      box.id = "emenu";
-      const h = document.createElement("h3");
-      h.textContent = c.name;
-      box.append(h);
-      items.forEach((it) => { const d = document.createElement("div"); d.textContent = it[0]; box.append(d); });
-      $("tv").append(box);
-      paint();
-    };
-    key = function (k) {
-      if (box && view !== "list") close();
-      if (box) {
-        if (k === "Up" || k === "Down") { at = (at + (k === "Up" ? -1 : 1) + items.length) % items.length; paint(); }
-        else if (k === "OK") { const run = items[at][1]; close(); run(); }
-        else if (k === "Back") close();
-        return;
-      }
-      if (k === "OK" && view === "list" && document.querySelector('#list .cbar [data-key="Up"]') &&
-          !document.querySelector("#list .items .it.mv, #list .cbar .foc")) {
-        const c = shown()[sel];
-        if (c) return open(c);
-      }
-      return k0.apply(this, arguments);
-    };
   };
   if (document.readyState === "complete") install(); else addEventListener("load", install);
+})();
+
+;
+// 10.33: ڕیمۆت خێراتر: بێ blur و transition
+(() => {
+  const c = document.createElement("style");
+  c.textContent = "#list *,#dlg.mfull *{animation:none!important}#dlg.mfull .vc [data-i]:not(.on){box-shadow:none!important;filter:none!important}*,*::before,*::after{transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;scroll-behavior:auto!important}";
+  const add = () => document.body.appendChild(c);
+  if (document.readyState === "complete") add(); else addEventListener("load", add);
 })();
