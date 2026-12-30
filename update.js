@@ -1,4 +1,4 @@
-//v:5.8
+//v:6.4
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -178,7 +178,7 @@ var clk=function(){var d=new Date();return (d.getHours()%12||12)+":"+String(d.ge
 var wxT=function(){try{return sky(wx.d.current.weather_code)+" "+Math.round(wx.d.current.temperature_2m)+"°"}catch(e){return ""}};
 var sig=function(){return [Math.round(+wifi()||0),Math.round(+sigQ||0)]};
 var bars=function(){var v=sig();return '<div class="d5r"><b>S</b><i><u style="width:'+v[0]+'%;background:#ffe033"></u></i><span>'+v[0]+'%</span></div><div class="d5r"><b>Q</b><i><u style="width:'+v[1]+'%;background:#4ade80"></u></i><span>'+v[1]+'%</span></div>'};
-var ql=function(c){return (c&&S.q&&S.q[c.url])||""};
+var ql=function(c){return (c&&((S.q&&S.q[c.url])||(typeof nameQual=="function"&&nameQual(c.name))))||""};
 var lastHtml="";
 var codec=function(c){var t="";try{t=badges(c)}catch(e){}return ["H.264","H.265","AAC","5.1"].map(function(k){var on=t.indexOf('class="y">'+k+'<')>=0||(k==="5.1"&&/5\.1/.test(c.name));return '<s class="'+(on?"y":"")+'">'+k+'</s>'}).join("")};
 var paintInfo=function(on){
@@ -196,7 +196,7 @@ draw=function(){
  if(!on||view!=="list")return;
  var q=$("q"),cb=document.querySelector("#list .cbar");if(q&&cb)q.before(cb);
  document.querySelectorAll("#list [data-cat]").forEach(function(b){var s=+b.dataset.cat,n=cats[(cat+s+cats.length)%cats.length];b.textContent=s<0?"‹ "+n:n+" ›"});
- var l=shown();document.querySelectorAll("#list .items .it[data-i]").forEach(function(r){var s=r.querySelector("sup"),v=ql(l[+r.dataset.i]);if(!v||r.querySelector(".d5q"))return;var e=document.createElement("span");e.className="d5q "+v;e.textContent=v;r.appendChild(e);if(s)s.textContent=v});
+ var l=shown();document.querySelectorAll("#list .items .it[data-i]").forEach(function(r){var s=r.querySelector("sup"),x=l[+r.dataset.i],v=ql(x)||"؟";if(!x||r.querySelector(".d5q"))return;var e=document.createElement("span");e.className="d5q "+v;e.textContent=v;r.appendChild(e);if(s&&v!=="؟")s.textContent=v});
  foot();
 };
 setInterval(function(){var on=$("tv").classList.contains("d5");paintInfo(on);if(on&&view==="list")foot()},1000);
@@ -480,4 +480,127 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   const a = "#tv.d5 #info#info ";
   css.textContent = a + "[data-sq] i{box-shadow:none!important}" + a + "[data-sq='S'] i{background:#ffe033!important}" + a + "[data-sq='Q'] i{background:#4ade80!important}";
   document.head.appendChild(css);
+})();
+// 5.9: new versions install by themselves and announce it nicely
+(() => {
+  const URL_ = "https://raw.githubusercontent.com/didarrauf2027-alt/Didar-HD/main/update.js";
+  const ver = (c) => (/^\/\/v:([\w.]+)/.exec(c || "") || [])[1] || "";
+  let running = "";
+  try { running = localStorage.upjs || ""; } catch (e) {}
+  const card = (title, text) => {
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:50%;top:6vh;transform:translateX(-50%);z-index:99999;display:flex;gap:14px;align-items:center;direction:rtl;padding:14px 24px;border-radius:20px;background:linear-gradient(135deg,#222a78,#0b0d3a);border:2px solid #ffe445;box-shadow:0 10px 34px #000b;color:#fff;font-family:Vazirmatn,sans-serif;animation:up-in .5s ease-out;white-space:nowrap";
+    box.innerHTML = '<span style="font-size:34px">✨</span><div><b style="display:block;font-size:20px;color:#ffe445"></b><span class="upt" style="font-size:15px"></span></div>';
+    box.querySelector("b").textContent = title;
+    box.querySelector(".upt").textContent = text;
+    const css = document.createElement("style");
+    css.textContent = "@keyframes up-in{from{opacity:0;margin-top:-30px}}";
+    box.append(css);
+    document.body.append(box);
+    setTimeout(() => box.remove(), 6000);
+  };
+  let busy = false;
+  const check = async () => {
+    if (busy || !running) return;
+    try {
+      const c = String(await net(URL_ + "?t=" + Date.now()));
+      if (!ver(c) || c === running || (view !== "full" && view !== "info")) return;
+      busy = true;
+      localStorage.upjs = c;
+      card("وەشانی " + ver(c) + " گەیشت", "ئەپەکە خۆی نوێ دەبێتەوە…");
+      setTimeout(() => location.reload(), 4000);
+    } catch (e) {}
+  };
+  setTimeout(check, 12000);
+  setInterval(check, 120000);
+  try {
+    const now = ver(running);
+    if (now && localStorage.upshown !== now) {
+      localStorage.upshown = now;
+      setTimeout(() => card("نوێکردنەوە تەواو بوو ✓", "ئێستا وەشانی " + now + " کار دەکات"), 4500);
+    }
+  } catch (e) {}
+})();
+// 6.0: compact tuning badge (not full screen), pink-violet-blue ring around the app logo
+(() => {
+  const css = document.createElement("style");
+  const T = "#tv #tune#tune#tune";
+  css.textContent =
+    T + "{background:radial-gradient(circle 210px at 50% 40%,#3a1668cc,#14082e66 55%,#0000 100%)!important;justify-content:flex-start!important;padding-top:24vh;gap:9px}" +
+    T + " .w{width:112px;height:112px}" +
+    T + " .g{background:conic-gradient(#ff3d8b,#c23dff 90deg,#5b5bff 170deg,#35e0ff 230deg,#ffffff 260deg,#ff3d8b)!important;" +
+      "-webkit-mask:radial-gradient(closest-side,#0000 85%,#000 87%,#000 98%,#0000)!important;" +
+      "filter:drop-shadow(0 0 7px #c23dff) drop-shadow(0 0 16px #ff3d8b88)!important;animation:tspin 1s linear infinite!important}" +
+    T + " .w img{width:64px;height:64px;filter:drop-shadow(0 0 9px #a855f7)}" +
+    T + " .n{font-size:23px;text-shadow:0 2px 8px #000}" +
+    T + " .t{font-size:12px;letter-spacing:5px;text-shadow:0 2px 8px #000}";
+  document.head.appendChild(css);
+})();
+// 6.1: on the strip, show the unfilled part of S/Q clearly in every bar style
+(() => {
+  const css = document.createElement("style");
+  const A = "#tv #info#info#info [data-sq] ";
+  css.textContent =
+    A + ".sb>span{gap:2px!important}" +
+    A + ".sb i[style*='opacity:0.25']," + A + ".sb i[style*='opacity: 0.25']{background:#4a5068!important;opacity:1!important;box-shadow:none!important}" +
+    A + ".sb i{border-radius:1px!important}" +
+    A + ".ln{background:#4a5068!important}";
+  document.head.appendChild(css);
+})();
+
+// 6.2: ڕەنگە شاهانەکان + لابردنی ستایلە کۆنەکان (40-53)
+(() => {
+  // [ناو، پاشبنەما، ڕیزەکان، ڕەنگی سەرەکی]
+  const R = [
+    ["شاهانە: مۆر و زێڕ", "#241040", "#3d1d6e", "#e8c15a"],
+    ["شاهانە: شینی مەلەکی", "#0a1747", "#142a75", "#f0c75e"],
+    ["شاهانە: زمروود", "#052e24", "#0b4a3a", "#e6c36a"],
+    ["شاهانە: یاقووتی سوور", "#38070f", "#5e0f1d", "#f2c66d"],
+    ["شاهانە: ڕەش و زێڕ", "#0a0908", "#1d1a14", "#d4af37"],
+    ["شاهانە: ڕۆز گۆڵد", "#2a1620", "#472534", "#f0b7a4"],
+    ["شاهانە: زیوی پلاتین", "#171b22", "#2a313d", "#dfe6f0"]
+  ];
+  const css = document.createElement("style");
+  css.textContent = R.map(([, bg, row, a], i) => {
+    const t = '#tv#tv.d5[data-roy="' + (i + 1) + '"] ', L = t + "#list#list#list ", I = t + "#info#info#info";
+    return t + "#list#list#list{background:linear-gradient(165deg," + row + "," + bg + " 45%)!important;border:2px solid " + a + "!important}" +
+      I + "{background:linear-gradient(120deg," + bg + "," + row + " 55%," + bg + ")!important;border:2px solid " + a + "!important}" +
+      L + ".items .it{background:" + row + "!important;border:1px solid " + a + "66!important}" +
+      L + ".items .it.on:not(.mv){background:linear-gradient(90deg," + a + "55," + row + ")!important;border:3px solid " + a + "!important;box-shadow:0 0 14px " + a + "88!important}" +
+      L + "input{background:" + bg + "!important;border-color:" + a + "!important}" +
+      L + ".cbar button{border-color:" + a + "99!important}" +
+      L + ".items{scrollbar-color:" + a + " #ffffff22}" +
+      L + "[data-sq='S'] i," + I + " [data-sq='S'] i{background:" + a + "!important}";
+  }).join("");
+  document.head.appendChild(css);
+  const run = () => {
+    for (let i = LS.length - 1; i >= 0; i--) if (LS[i] >= 40 && LS[i] <= 53) LS.splice(i, 1);
+    if (S.ls >= 40 && S.ls <= 53) { S.ls = 90; save(); }
+    const apply = () => { $("tv").dataset.roy = S.roy || 0; };
+    const old = views.lstyle;
+    views.lstyle = () => {
+      const first = items.length;
+      let h = old();
+      const mine = items[first];
+      if (mine) items[first] = () => { S.roy = 0; apply(); mine(); };
+      if (S.roy && S.ls === 90) h = h.replace("✓", "");
+      return h + R.map(([name, bg, row, a], i) => item(
+        '<i style="display:block;width:44px;height:28px;border-radius:7px;background:linear-gradient(' + row + ' 62%,' + a + ' 62% 80%,' + bg + ' 80%)"></i>',
+        name, S.ls === 90 && S.roy === i + 1 ? "✓" : "",
+        () => { S.ls = 90; S.roy = i + 1; save(); apply(); skin(); go("info"); })).join("");
+    };
+    apply(); skin(); draw();
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+(()=>{const c=document.createElement("style");c.textContent="#tv.d5 #list .d5q.FHD{color:#ffe033}#tv.d5 #list .d5q.HD{color:#7dd3fc}#tv.d5 #list .d5q.SD{color:#cbd5e1}#tv.d5 #list .d5q.\\34 K{color:#ff8ad8}#tv.d5 #list .d5q.؟{color:#ffffff80}";document.head.appendChild(c)})();
+
+// 6.4: شریت بە ڕەنگی لیست + هێڵی ڕەنگاوڕەنگی سەرەوە
+(() => {
+  const c = document.createElement("style");
+  c.textContent =
+    "#tv#tv.d5:not([data-roy]) #info#info#info,#tv#tv.d5[data-roy='0'] #info#info#info{background:#161b26f2!important;border:2px solid #ffffff40!important}" +
+    "#tv#tv.d5 #info#info#info:after{content:'';position:absolute;left:20px;right:20px;top:0;height:4px;border-radius:4px;pointer-events:none;background:linear-gradient(90deg,#ff3df2,#ffe033,#35e0ff)}";
+  document.head.appendChild(c);
 })();
