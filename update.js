@@ -1,4 +1,4 @@
-//v:10.4
+//v:10.5
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1468,7 +1468,8 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     const t = '#tv#tv#tv#tv#tv.d5[data-roy="' + n + '"] ';
     return t + "#list#list#list#list#list{background:linear-gradient(160deg," + a + "40," + bg + "73 45%," + b + "33)!important;" +
       "border:1px solid #ffffff59!important;box-shadow:inset 0 1px 0 #ffffff59,0 12px 32px #00000059!important;" +
-      "-webkit-backdrop-filter:blur(18px) saturate(160%)!important;backdrop-filter:blur(18px) saturate(160%)!important}";
+      "-webkit-backdrop-filter:blur(18px) saturate(160%)!important;backdrop-filter:blur(18px) saturate(160%)!important}" +
+      t + "#info#info#info#info#info{background:linear-gradient(135deg," + a + "59," + bg + "73 45%," + b + "4d)!important}";
   }).join("") +
     ".glassvol.glassvol .volfill.volfill{background:linear-gradient(90deg,var(--va,#06b6d4),var(--vb,#3b82f6))!important;" +
     "box-shadow:0 0 12px var(--va,#06b6d4)!important}";
