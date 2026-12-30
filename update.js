@@ -1,4 +1,4 @@
-//v:10.1
+//v:10.4
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1416,4 +1416,39 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
   css.textContent = "#dlg.mfull .vc .vr{content-visibility:auto;contain-intrinsic-size:auto 230px}";
   const add = () => document.head.appendChild(css);
   if (document.readyState === "complete") add(); else addEventListener("load", add);
+})();
+
+// 10.2: glass channel strip and volume box (the channel list is not touched)
+(() => {
+  const css = document.createElement("style");
+  const G = "background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 45%,rgba(15,23,42,.45))!important;" +
+    "border:1px solid rgba(255,255,255,.35)!important;" +
+    "box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 32px rgba(0,0,0,.35)!important;" +
+    "-webkit-backdrop-filter:blur(18px) saturate(160%)!important;backdrop-filter:blur(18px) saturate(160%)!important";
+  css.textContent =
+    "#tv#tv#tv#tv#tv #info#info#info#info#info{" + G + "}" +
+    ".glassvol.glassvol.glassvol{" + G + ";border-radius:22px!important}";
+  const run = () => {
+    document.head.appendChild(css);
+    // the elements the volume function changes are the volume box: mark the outermost one
+    const wrap = (bar) => function () {
+      const seen = new MutationObserver(() => {});
+      seen.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      const r = bar.apply(this, arguments);
+      seen.takeRecords().forEach((m) => {
+        let e = m.target.nodeType === 1 ? m.target : m.target.parentElement, box = null;
+        for (; e && e !== document.body && e.id !== "tv"; e = e.parentElement) {
+          const p = getComputedStyle(e).position;
+          if (p === "absolute" || p === "fixed") box = e;
+        }
+        if (box && !box.closest("#info,#list,#dlg") && box.offsetWidth < innerWidth * 0.8) box.classList.add("glassvol");
+      });
+      seen.disconnect();
+      return r;
+    };
+    // both ways into the volume box: the remote arrows and the TV volume report
+    if (window.volBar) window.volBar = wrap(window.volBar);
+    if (window.vol) window.vol = wrap(window.vol);
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
