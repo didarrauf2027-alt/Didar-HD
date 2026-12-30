@@ -1,4 +1,4 @@
-//v:7.5
+//v:7.7
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -697,7 +697,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     let last = [sigS, sigQ];
     const paint = () => {
       document.querySelectorAll("#list .d5r").forEach((r, i) => {
-        const v = Math.round(last[i]);
+        const v = Math.round(last[i % 2]);
         r.querySelector("u").style.width = v + "%";
         r.querySelector("span").textContent = v + "%";
       });
@@ -812,6 +812,32 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     const bar = window.volBar;
     if (!window.Native || Native.tvVolume || !bar) return;
     vol = function (d) { if (!Number.isFinite(S.vol)) S.vol = 100; bar(d); };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 7.7: DIDAR VOD takes the same background as the channel list
+(() => {
+  const P = ["background-color", "background-image"];
+  const css = document.createElement("style");
+  css.textContent = "#dlg.mfull .vc .it{background-color:#0006!important}";
+  document.head.appendChild(css);
+  const paint = () => {
+    const l = $("list"), d = $("dlg");
+    if (!l || !d) return;
+    if (d.classList.contains("mfull")) {
+      const s = getComputedStyle(l);
+      P.forEach((p) => d.style.setProperty(p, s.getPropertyValue(p), "important"));
+      d.dataset.lbg = "1";
+    } else if (d.dataset.lbg) {
+      P.forEach((p) => d.style.removeProperty(p));
+      delete d.dataset.lbg;
+    }
+  };
+  const run = () => {
+    const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); paint(); return r; };
+    paint();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
