@@ -1,4 +1,4 @@
-//v:4.5
+//v:5.1
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -128,4 +128,160 @@ var apply=function(){
   draw();
 };
 if(document.readyState==="complete") apply(); else addEventListener("load",apply);
+})();
+;(function(){
+var run=function(){
+if(S.d5ls===undefined){S.d5ls=S.ls||0;save()}
+var css=document.createElement("style");
+css.textContent=`
+#tv.d5 #dtool{display:none!important}
+#tv.d5 #list{left:14px!important;right:auto!important;top:10px!important;bottom:10px!important;width:440px!important;background:#161b26ee!important;border:2px solid #ffffff40!important;border-radius:28px!important;clip-path:none!important;-webkit-mask:none!important;mask:none!important;padding:10px 14px!important;color:#fff!important;box-sizing:border-box}
+#tv.d5 #list [data-cat]{width:auto!important;max-width:110px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:none!important;color:#fff!important;font-size:14px;border:0!important;direction:ltr}
+#tv.d5 #list .cbar{display:flex!important;gap:6px;margin:6px 0!important}
+#tv.d5 #list .cbar button{flex:1;background:#ffffff14!important;border:1px solid #ffffff55!important;border-radius:14px!important;color:#fff!important;padding:6px 2px!important;font-weight:700;box-shadow:none!important}
+#tv.d5 #list .cbar button:before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin:0 5px;background:#ff5468}
+#tv.d5 #list .cbar .cG:before{background:#4ade80}#tv.d5 #list .cbar .cY:before{background:#ffe033}#tv.d5 #list .cbar .cB:before{background:#38bdf8}
+#tv.d5 #list .cbar button.foc{outline:3px solid #fff}
+#tv.d5 #list input{background:#0c1840!important;border:2px solid #ffe033!important;border-radius:99px!important;color:#fff!important}
+#tv.d5 #list .items{scrollbar-color:#ffe033 #ffffff33}
+#tv.d5 #list .items .it{background:#ffffff12!important;border:1px solid #ffffff45!important;border-radius:20px!important;color:#fff!important;margin:3px 0!important;clip-path:none!important;width:100%!important;display:flex;align-items:center;direction:ltr}
+#tv.d5 #list .items .it.on:not(.mv){border:3px solid #fff!important;background:#ffffff30!important;box-shadow:0 5px 0 -1px #ff3df2,8px 5px 0 -1px #ffe033,16px 5px 0 -3px #35e0ff!important}
+#tv.d5 #list .d5q{margin-left:auto;font:700 12px sans-serif;background:#ffffff2e;border-radius:9px;padding:3px 10px;color:#ffe033}
+#tv.d5 #list .d5q.HD,#tv.d5 #list .d5q.SD{color:#7dd3fc}
+#tv.d5 #sq>*:not(.d5f){display:none!important}
+.d5f{display:flex;gap:12px;align-items:center;direction:ltr;width:100%}
+.d5b{flex:1}.d5r{display:flex;gap:8px;align-items:center;font:700 14px sans-serif;margin:5px 0}
+.d5r i{flex:1;height:9px;border-radius:9px;background:#ffffff44;overflow:hidden}.d5r u{display:block;height:100%}
+.d5r span{width:38px;text-align:right}
+.d5t{border-left:1px solid #ffffff66;padding-left:12px;text-align:center;white-space:nowrap}.d5t b{font-size:24px;display:block}
+.d5t small{color:#ffe033;font-size:13px;direction:rtl;display:block}
+#tv.d5 #info{visibility:hidden!important}
+#d5i{position:absolute;left:14px;right:14px;bottom:10px;z-index:6;background:#0b0f1aee;border:2px solid #ffffff55;border-top-color:#c084fc;border-radius:22px;padding:10px 20px;color:#fff;direction:ltr;font-family:Vazirmatn,sans-serif}
+#d5i .top{display:flex;gap:16px;align-items:center}
+#d5i .lg{width:80px;text-align:center}#d5i .lg img{max-width:80px;max-height:56px}
+#d5i .mid{flex:1;min-width:0}#d5i h2{margin:0;font-size:24px;white-space:nowrap}#d5i sup{font-size:.55em}
+#d5i .pl{font-size:13px;border:1px solid #fff8;border-radius:8px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+#d5i .bd{display:flex;gap:5px;margin-top:5px}#d5i .bd s{text-decoration:none;font-size:11px;border:1px solid #fff6;border-radius:6px;padding:1px 6px;opacity:.55}
+#d5i .bd s.y{opacity:1;background:#4ade80;color:#000}
+#d5i .side{width:250px}#d5i .lo{text-align:center;font-weight:800}#d5i .lo em{font-style:normal;color:#ff9f0a}
+#d5i .lo i{display:block;width:44px;height:44px;margin:auto;border-radius:12px 22px 22px 12px;background:linear-gradient(135deg,#ff9f0a,#e62e00);font:800 28px/44px sans-serif}
+#d5i .epg2{display:flex;justify-content:center;gap:18px;font-size:14px;margin:4px 0;direction:rtl}
+#d5i .bt{display:flex;gap:10px;align-items:center;border-top:1px solid #ffffff33;padding-top:6px;direction:rtl;font-size:13px}
+#d5i button{background:none;border:0;color:#fff;font:700 13px Vazirmatn,sans-serif;cursor:pointer}
+#d5i button i{display:inline-block;width:18px;height:12px;border-radius:3px;margin-left:5px;background:var(--c)}
+#d5i .pv{border:2px solid #ffe033;border-radius:99px;padding:1px 14px;margin-right:auto}
+`;
+document.head.appendChild(css);
+var box=document.createElement("div");box.id="d5i";$("tv").appendChild(box);
+var days=["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"];
+var clk=function(){var d=new Date();return (d.getHours()%12||12)+":"+String(d.getMinutes()).padStart(2,"0")};
+var wxT=function(){try{return sky(wx.d.current.weather_code)+" "+Math.round(wx.d.current.temperature_2m)+"°"}catch(e){return ""}};
+var sig=function(){return [Math.round(+wifi()||0),Math.round(+sigQ||0)]};
+var bars=function(){var v=sig();return '<div class="d5r"><b>S</b><i><u style="width:'+v[0]+'%;background:#ffe033"></u></i><span>'+v[0]+'%</span></div><div class="d5r"><b>Q</b><i><u style="width:'+v[1]+'%;background:#4ade80"></u></i><span>'+v[1]+'%</span></div>'};
+var ql=function(c){return (c&&S.q&&S.q[c.url])||""};
+var lastHtml="";
+var codec=function(c){var t="";try{t=badges(c)}catch(e){}return ["H.264","H.265","AAC","5.1"].map(function(k){var on=t.indexOf('class="y">'+k+'<')>=0||(k==="5.1"&&/5\.1/.test(c.name));return '<s class="'+(on?"y":"")+'">'+k+'</s>'}).join("")};
+var paintInfo=function(on){
+ var c=ch[cur];box.style.display=on&&view==="info"&&c?"":"none";if(box.style.display==="none")return;
+ var q=ql(c),d=new Date(),pv=prev!=null&&ch[prev];
+ var h='<div class="top"><div class="lg">'+(c.logo||c.l?'<img src="'+esc(c.logo||c.l)+'" alt="'+esc(c.name.slice(0,3))+'" style="color:#fff;font-weight:700" onerror="this.replaceWith(this.alt)">':'<b>'+esc(c.name.slice(0,3))+'</b>')+'</div><div class="mid"><h2>'+esc(c.name)+' <sup>'+q+'</sup><span class="pl">'+esc(c.c||"")+'</span> '+(S.fav.includes(c.n)?"♥":"")+'</h2><div class="bd">'+["SD","HD","FHD","4K"].map(function(k){return'<s class="'+(k===q?"y":"")+'">'+k+'</s>'}).join("")+codec(c)+'</div></div><div class="side"><div style="text-align:center">'+wxT()+' &nbsp;<b style="font-size:24px">'+clk()+'</b> &nbsp;<span dir="rtl">'+days[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+'</span></div>'+bars()+'</div><div class="lo"><i>D</i>DIDAR <em>HD</em></div></div>'+
+ '<div class="bt">'+[["R","پۆلەکان","#ff5468"],["G","دڵخواز","#4ade80"],["Y","ڕووکار","#ffe033"],["M","ڕێکخستن","#38bdf8"]].map(function(b){return'<button data-k="'+b[0]+'" style="--c:'+b[2]+'"><i></i>'+b[1]+'</button>'}).join("")+(pv?'<span class="pv">↺ '+esc(pv.name)+'</span>':'<span class="pv"></span>')+'<span>OK لیست</span><span>◀▶ دەنگ</span><span>MENU</span></div>';
+ if(h!==lastHtml){lastHtml=h;box.innerHTML=h;box.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(e){e.stopPropagation();key(b.dataset.k)}})}
+};
+var foot=function(){var f=document.querySelector("#sq .d5f"),sq=$("sq");if(!sq)return;if(!f){f=document.createElement("div");f.className="d5f";sq.appendChild(f)}
+ var d=new Date();f.innerHTML='<div class="d5b">'+bars()+'</div><div class="d5t"><b>'+clk()+" "+wxT().split(" ")[0]+'</b><small>'+days[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+'</small></div>'};
+var d0=draw;
+draw=function(){
+ d0();var on=(S.ls||0)===S.d5ls;$("tv").classList.toggle("d5",on);paintInfo(on);
+ if(!on||view!=="list")return;
+ var q=$("q"),cb=document.querySelector("#list .cbar");if(q&&cb)q.before(cb);
+ document.querySelectorAll("#list [data-cat]").forEach(function(b){var s=+b.dataset.cat,n=cats[(cat+s+cats.length)%cats.length];b.textContent=s<0?"‹ "+n:n+" ›"});
+ var l=shown();document.querySelectorAll("#list .items .it[data-i]").forEach(function(r){var s=r.querySelector("sup"),v=ql(l[+r.dataset.i]);if(!v||r.querySelector(".d5q"))return;var e=document.createElement("span");e.className="d5q "+v;e.textContent=v;r.appendChild(e);if(s)s.textContent=v});
+ foot();
+};
+setInterval(function(){var on=$("tv").classList.contains("d5");paintInfo(on);if(on&&view==="list")foot()},1000);
+draw();
+};
+if(document.readyState==="complete") run(); else addEventListener("load",run);
+})();
+;(function(){
+var run=function(){
+var css=document.createElement("style");
+css.textContent="#tune{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle,#1d2270,#0a0b33 70%);color:#fff;font-family:Vazirmatn,sans-serif;direction:ltr}#tune .w{position:relative;width:170px;height:170px;display:grid;place-items:center}#tune .g{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#3b82f6,#e5e7eb,#ef4444,#ff9f0a,#3b82f6);-webkit-mask:radial-gradient(closest-side,#0000 88%,#000 90%);filter:drop-shadow(0 0 8px #60a5fa);animation:tspin .9s linear infinite}#tune img{width:100px;height:100px;object-fit:contain}#tune .n{font-size:30px}#tune .n sup{font-size:.55em}#tune .t{font-size:17px;letter-spacing:6px}@keyframes tspin{to{transform:rotate(360deg)}}";
+document.head.appendChild(css);
+var box=document.createElement("div");box.id="tune";$("tv").appendChild(box);
+var timer,hide=function(){clearInterval(timer);box.style.display="none"};
+var old=tune;
+tune=function(n){
+ var changed=ch[n]&&n!==cur;
+ old(n);
+ if(!changed||view==="off")return;
+ var c=ch[cur],im=document.querySelector("#brand img, .logo img, #splash img"),q=(S.q&&S.q[c.url])||"",start=Date.now();
+ box.innerHTML='<div class="w"><div class="g"></div>'+(im?'<img src="'+im.src+'">':'<b style="font-size:70px">D</b>')+'</div><div class="n">'+String(c.n).padStart(3,"0")+"&nbsp; "+esc(c.name)+" <sup>"+q+'</sup></div><div class="t">TUNING…</div>';
+ box.style.display="flex";clearInterval(timer);
+ timer=setInterval(function(){
+  var t=Date.now()-start,v=$("vid"),on=!!String(vsize)||(v&&!v.paused&&v.readyState>2);
+  if(view==="off"||view==="pin"||(t>700&&on)||t>2500)hide();
+ },100);
+};
+};
+if(document.readyState==="complete") run(); else addEventListener("load",run);
+})();
+;(function(){
+var run=function(){
+var css=document.createElement("style");
+// سوور، سەوز، زەرد، شین: لە چەپەوە بۆ ڕاست، وەک ڕیمۆت
+css.textContent="#tv .cbar,#d5i .bt{direction:ltr!important}#d5i .bt button{direction:rtl}#d5i .pv{margin-right:0;margin-left:auto}";
+document.head.appendChild(css);
+var k0=key;
+key=function(k){
+ if(view==="list"&&(k==="Left"||k==="Right")){
+  var b=[].slice.call(document.querySelectorAll("#list .cbar button"));
+  var f=b.findIndex(function(x){return x.classList.contains("foc")});
+  if(f>=0){
+   var v=b.slice().sort(function(x,y){return x.getBoundingClientRect().left-y.getBoundingClientRect().left});
+   var to=b.indexOf(v[(v.indexOf(b[f])+(k==="Left"?-1:1)+v.length)%v.length]);
+   // چەند جار دەجووڵێت تا دەگاتە دوگمەی مەبەست، بەبێ گوێدانە ئاراستەی ناوەوە
+   for(var i=0;i<b.length&&!b[to].classList.contains("foc");i++)k0("Right");
+   return;
+  }
+ }
+ return k0(k);
+};
+draw();
+};
+if(document.readyState==="complete") run(); else addEventListener("load",run);
+})();
+;(function(){
+var run=function(){
+var seen="";
+// کوالێتی هەر کە ڤیدیۆکە قەبارەی خۆی ڕادەگەیەنێت، یەکسەر دەردەکەوێت
+setInterval(function(){
+ var c=ch[cur],s,w=0,h=0;try{s=videoSize();w=s[0];h=s[1]}catch(e){}
+ if(!c||!c.url||!h){seen="";return}
+ var k=c.url+w+"x"+h;if(k===seen)return;seen=k;
+ var q=w>=3800||h>=2000?"4K":w>=1900||h>=1000?"FHD":w>=1200||h>=700?"HD":"SD";
+ (S.q||(S.q={}))[c.url]=q;save();
+ if(view==="info"||view==="list")draw();
+ var t=document.querySelector("#tune .n sup");if(t)t.textContent=q;
+},100);
+};
+if(document.readyState==="complete") run(); else addEventListener("load",run);
+})();
+;(function(){
+var run=function(){
+var css=document.createElement("style");
+// کەناڵی لێدراو: زێڕی، ناوی زەرد و هێڵێک لە لای چەپ (جیایە لە نیشانەی ڕیمۆت)
+css.textContent="#tv #list .items .it.now{background:linear-gradient(90deg,#ffd60a66,#ffd60a22)!important;color:#ffe44d!important;box-shadow:inset 7px 0 0 #ffd60a!important}#tv #list .items .it.now>span{color:#ffe44d!important}#tv #list .items .it.now.on:not(.mv){border:3px solid #fff!important}";
+document.head.appendChild(css);
+var d0=draw;
+draw=function(){
+ d0();
+ if(view!=="list")return;
+ var l=shown();
+ document.querySelectorAll("#list .items .it[data-i]").forEach(function(r){r.classList.toggle("now",l[+r.dataset.i]===ch[cur])});
+};
+draw();
+};
+if(document.readyState==="complete") run(); else addEventListener("load",run);
 })();
