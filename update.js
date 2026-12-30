@@ -1,4 +1,4 @@
-//v:9.4
+//v:9.6
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1159,7 +1159,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     if (!box || box.querySelector(".vname")) return;
     const n = document.createElement("span");
     n.className = "vname";
-    n.textContent = "DIDAR VOD";
+    n.textContent = "DIDAR VOD🎥";
     box.appendChild(n);
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
@@ -1256,4 +1256,61 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     draw();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 9.5: the hold circle fills completely, disappears, and the films section opens at once
+(() => {
+  const run = () => {
+    const box = $("vodhold");
+    if (!box) return;
+    let hidAt = 0, opening = false;
+    const ring0 = ring;
+    ring = function (on) {
+      if (!on && box.style.display === "block") hidAt = Date.now();
+      return ring0.apply(this, arguments);
+    };
+    const down0 = okDown;
+    okDown = function () { if (!opening) return down0.apply(this, arguments); };
+    // wait until the screen has really been painted
+    const painted = (fn, ms) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, ms || 0)));
+    const g0 = go;
+    go = function (a) {
+      // only when the circle was on screen a moment ago, i.e. OK was held to the end
+      if (opening || a !== "movies" || Date.now() - hidAt > 100) return g0.apply(this, arguments);
+      opening = true;
+      hidAt = 0;
+      const self = this, args = arguments;
+      box.style.display = "block";
+      box.style.setProperty("--p", "100%");
+      const bar = box.querySelector("i");
+      if (bar) bar.style.width = "100%";
+      painted(() => {
+        box.style.display = "none";
+        const wait = document.createElement("div");
+        wait.textContent = "DIDAR VOD🎥";
+        wait.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:center;direction:ltr;color:#fff;font:800 40px sans-serif;background:#0b1020";
+        document.body.appendChild(wait);
+        painted(() => {
+          try { g0.apply(self, args); }
+          finally { painted(() => { wait.remove(); opening = false; }); }
+        });
+      }, 180);
+    };
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 9.6: an LED line on the top edge of the channel strip only, in the colours of the tuning ring
+(() => {
+  const css = document.createElement("style");
+  const A = "#tv#tv#tv#tv #info#info#info#info::after";
+  css.textContent =
+    A + "{content:''!important;display:block!important;position:absolute!important;left:22px!important;right:22px!important;top:-2px!important;bottom:auto!important;" +
+    "width:auto!important;height:4px!important;padding:0!important;margin:0!important;border:0!important;border-radius:4px!important;pointer-events:none;z-index:5;" +
+    "-webkit-mask:none!important;mask:none!important;" +
+    "background:linear-gradient(90deg,#ff3d8b,#c23dff,#5b5bff,#35e0ff,#ffffff,#ff3d8b) 0 0/50% 100%!important;" +
+    "box-shadow:0 0 8px #c23dff,0 0 16px #ff3d8b88!important;animation:didarled 3s linear infinite!important}" +
+    "@keyframes didarled{from{background-position:0 0}to{background-position:200% 0}}";
+  const add = () => document.head.appendChild(css);
+  if (document.readyState === "complete") add(); else addEventListener("load", add);
 })();
