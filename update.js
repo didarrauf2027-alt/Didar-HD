@@ -1,4 +1,4 @@
-//v:9.0
+//v:9.1
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1161,6 +1161,47 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     n.className = "vname";
     n.textContent = "DIDAR VOD";
     box.appendChild(n);
+  };
+  if (document.readyState === "complete") run(); else addEventListener("load", run);
+})();
+
+// 9.1: the films section is silent and always opens on the main page, never on search
+(() => {
+  const run = () => {
+    const isFilms = (v) => v === "movies" || v === "mcat";
+    const g0 = go;
+    go = function (a) {
+      const entering = isFilms(a) && !isFilms(view);
+      const r = g0.apply(this, arguments);
+      if (entering && $("mq")) {
+        const k = document.getElementById("osk");
+        if (k) k.remove();
+        const home = [...document.querySelectorAll("#dlg .vs [data-i]")].find((b) => b.textContent.includes("سەرەکی"));
+        if (home) home.click();
+      }
+      return r;
+    };
+    let cut = false;
+    const d0 = draw;
+    draw = function () {
+      const r = d0.apply(this, arguments);
+      const c = ch[cur];
+      if (isFilms(view)) {
+        if (!cut && c && !vod(c)) {
+          cut = true;
+          stop();
+          if (window.Native) Native.stopPlay();
+        }
+      } else if (cut && view !== "off" && view !== "pin") {
+        cut = false;
+        // a film that was picked starts by itself; only the live channel needs restarting
+        if (c && !vod(c)) {
+          const g = gen;
+          setTimeout(() => { if (g === gen && !isFilms(view)) start(c); }, 0);
+        }
+      }
+      return r;
+    };
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
 })();
