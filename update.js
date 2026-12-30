@@ -1,4 +1,4 @@
-//v:10.11
+//v:10.12
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -1441,7 +1441,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
           const p = getComputedStyle(e).position;
           if (p === "absolute" || p === "fixed") box = e;
         }
-        if (box && !box.closest("#info,#list,#dlg") && box.offsetWidth < innerWidth * 0.8) box.classList.add("glassvol");
+        if (box && box.id !== "mvol" && !box.closest("#info,#list,#dlg") && box.offsetWidth < innerWidth * 0.8) box.classList.add("glassvol");
       });
       seen.disconnect();
       return r;
@@ -1498,17 +1498,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     ["ئەڵقەی پارچە پارچە", "s16", "#4ade80", "#15803d"],
     ["دوو ئەڵقە", "s17", "#f472b6", "#8b5cf6"],
     ["کاتژمێری خێرایی", "s18", "#fb923c", "#dc2626"],
-    ["ستوونی سەتەلایت", "s19", "#a5b4fc", "#4338ca"],
-    ["پاتری", "s20", "#4ade80", "#16a34a"],
-    ["شلەی شەپۆلدار", "s21", "#38bdf8", "#0369a1"],
-    ["شەپۆلی دەنگ", "s22", "#f0abfc", "#a21caf"],
-    ["لە ناوەڕاستەوە", "s23", "#2dd4bf", "#0f766e"],
-    ["دوگمەی سوڕاو", "s24", "#fbbf24", "#78350f"],
-    ["لێدانی دڵ", "s25", "#34d399", "#065f46"],
-    ["ئەستێرەی کلکدار", "s26", "#93c5fd", "#6366f1"],
-    ["پلەی گەرمی", "s27", "#f87171", "#b91c1c"],
-    ["دڵی پڕبوو", "s28", "#fb7185", "#be123c"],
-    ["ژمارەی گەورە", "s29", "#818cf8", "#3730a3"]
+    ["ستوونی سەتەلایت", "s19", "#a5b4fc", "#4338ca"]
   ];
   const css = document.createElement("style");
   // satellite receiver look: a wide glass bar low on the screen
@@ -1573,59 +1563,14 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     "#mvol#mvol.s17 b{top:62px}#mvol#mvol.s17 svg{top:112px}#mvol#mvol.s18{height:184px}#mvol#mvol.s18 b{top:108px}#mvol#mvol.s18 svg{bottom:8px}" +
     "#mvol.s19{width:96px;height:310px;flex-direction:column;padding:16px;border-radius:24px}#mvol.s19 i{width:44px;height:200px;flex:1;-webkit-mask:repeating-linear-gradient(0deg,#000 0 12px,#0000 12px 17px);mask:repeating-linear-gradient(0deg,#000 0 12px,#0000 12px 17px)}" +
     "#mvol.s19 i:after{top:auto;right:0;width:auto;height:var(--p);background:linear-gradient(0deg,var(--b),var(--a))}#mvol.s19 b{text-align:center}";
-  // new shapes: battery, liquid, waveform, centre-out, knob, pulse, comet, thermometer, heart, big number
-  const pic = (w, h, body) => "url(\"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + h + "' viewBox='0 0 " + w + " " + h + "'>" + body + "</svg>") + "\")";
-  const shape = (img, size) => "-webkit-mask:" + img + " " + size + ";mask:" + img + " " + size;
-  const wave = [8,16,28,20,38,48,30,18,34,44,24,12,22,40,32,14,26,46,36,20,10,30,18,8].map((h, i) => "<rect x='" + i * 16 + "' y='" + (25 - h / 2) + "' width='8' rx='4' height='" + h + "'/>").join("");
-  const pulse = "<path fill='none' stroke='#000' stroke-width='4' stroke-linejoin='round' d='M0 30H60l12-20 16 36 14-28 10 12h70l12-20 16 36 14-28 10 12h70l12-20 16 36 14-28 10 12h24'/>";
-  const heart = "<path d='M12 21C5 15 1 12 1 7.500C1 4 3.500 2 6.500 2c2.500 0 4.500 1.500 5.500 3.500C13 3.500 15 2 17.500 2C20.500 2 23 4 23 7.500C23 12 19 15 12 21z'/>";
-  const up = "#mvol i:after{top:auto;right:0;width:auto;height:var(--p)}";
-  css.textContent +=
-    // battery
-    "#mvol.s20{width:420px}#mvol.s20 i{height:46px;border:3px solid #fff;border-radius:10px;padding:0;background:#0006;margin-right:8px}" +
-    "#mvol.s20 i:before{content:'';position:absolute;right:-12px;top:11px;width:9px;height:18px;background:#fff;border-radius:0 4px 4px 0}" +
-    "#mvol.s20 i:after{left:4px;top:4px;bottom:4px;border-radius:4px;width:calc((100% - 8px)*var(--n)/100)}" +
-    // liquid in a glass ball
-    "#mvol.s21{width:200px;height:200px;border-radius:50%;padding:0;overflow:hidden;border:4px solid var(--a)}#mvol.s21 svg{display:none}" +
-    "#mvol.s21 i{position:absolute;inset:0;height:auto;background:none}" + up.replace(/#mvol/g, "#mvol.s21") +
-    "#mvol.s21 i:after{left:0;background:linear-gradient(0deg,var(--b),var(--a));" + shape(pic(200,200,"<path d='M0 10Q25 0 50 10T100 10T150 10T200 10V200H0z'/>"), "bottom center/100% 100vh") + ";-webkit-mask-position:top;mask-position:top;-webkit-mask-size:200px 200px;mask-size:200px 200px}" +
-    "#mvol.s21 b{position:absolute;left:0;right:0;top:78px;text-align:center;font-size:40px;text-shadow:0 2px 8px #000}" +
-    // waveform
-    "#mvol.s22 i{flex:none;width:376px;height:50px;" + shape(pic(376,50,wave), "0 0/376px 50px no-repeat") + "}" +
-    "#mvol.s22 i:after{background:linear-gradient(90deg,var(--b),var(--a))}" +
-    // grows from the middle to both sides
-    "#mvol.s23 i{height:12px;border-radius:9px}#mvol.s23 i:after{left:calc(50% - var(--n)*.5%);border-radius:9px;background:linear-gradient(90deg,var(--b),var(--a),#fff,var(--a),var(--b));box-shadow:0 0 14px var(--a)}" +
-    // rotary knob
-    "#mvol.s24{width:210px;height:230px;flex-direction:column;justify-content:flex-end;gap:2px;border-radius:30px}#mvol.s24 svg{display:none}" +
-    "#mvol.s24 i{flex:none;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#6b7280,#111827 70%);border:6px solid var(--b);box-sizing:border-box;box-shadow:0 8px 20px #000a,inset 0 2px 3px #fff6;transform:rotate(calc(var(--n)*2.7deg - 135deg))}" +
-    "#mvol.s24 i:after{left:58px;top:8px;bottom:auto;width:12px;height:34px;border-radius:8px;background:var(--a);box-shadow:0 0 10px var(--a)}#mvol.s24 b{text-align:center}" +
-    // heartbeat line
-    "#mvol.s25{background:#02140ee6}#mvol.s25 i{flex:none;width:376px;height:56px;" + shape(pic(376,56,pulse), "0 0/376px 56px no-repeat") + "}" +
-    // comet
-    "#mvol.s26{background:radial-gradient(circle at 30% 20%,#1e1b4b,#020617)}#mvol.s26 i{height:4px;background:#ffffff1f}" +
-    "#mvol.s26 i:after{height:14px;top:-5px;bottom:auto;background:linear-gradient(90deg,#0000,var(--b),var(--a));clip-path:polygon(0 45%,100% 0,100% 100%,0 55%)}" +
-    "#mvol.s26 i:before{content:'';position:absolute;z-index:1;left:calc(var(--p) - 13px);top:-11px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff 35%,var(--a));box-shadow:0 0 18px 7px var(--a)}" +
-    // thermometer
-    "#mvol.s27{width:120px;height:320px;flex-direction:column;padding:16px;gap:0;border-radius:60px}#mvol.s27 svg{display:none}" +
-    "#mvol.s27 i{flex:none;width:28px;height:200px;border:3px solid #fff;border-bottom:0;border-radius:20px 20px 0 0;background:#0006}" + up.replace(/#mvol/g, "#mvol.s27") +
-    "#mvol.s27 i:after{left:5px;right:5px;background:var(--a)}" +
-    "#mvol.s27 i:before{content:'';position:absolute;z-index:1;left:-14px;top:192px;width:50px;height:50px;border-radius:50%;background:var(--a);border:3px solid #fff}" +
-    "#mvol.s27 b{margin-top:46px;text-align:center}" +
-    // filling heart
-    "#mvol.s28{width:220px;height:240px;flex-direction:column;justify-content:center;gap:12px;border-radius:30px}#mvol.s28 svg{display:none}" +
-    "#mvol.s28 i{flex:none;width:160px;height:150px;" + shape(pic(24,23,heart), "center/100% 100% no-repeat") + "}" + up.replace(/#mvol/g, "#mvol.s28") +
-    "#mvol.s28 i:after{left:0;background:linear-gradient(0deg,var(--b),var(--a))}#mvol.s28 b{text-align:center}" +
-    // the whole box fills behind a big number
-    "#mvol.s29{width:300px;height:150px;justify-content:center;overflow:hidden;border:3px solid var(--a);border-radius:28px}#mvol.s29 svg{position:relative;z-index:1;stroke:#fff;width:42px;height:42px}" +
-    "#mvol.s29 i{position:absolute;inset:0;height:auto;background:none}#mvol.s29 b{position:relative;z-index:1;font-size:80px}";
   // list strips take the colour of the chosen style, as glass
   const many = (id) => ("#" + id).repeat(6);
-  const dlg = "html body " + many("dlg") + " .it";
+  const rows = "html body " + many("list") + " .items .it", strip = "html body " + "#tv".repeat(6) + " " + many("info"),
+    dlg = "html body " + many("dlg") + " .it";
   const glass = "background:linear-gradient(135deg,#ffffff2e,var(--va) 40%,var(--vb))!important;" +
     "-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:#ffffff55!important";
-  // the channel list and strip keep their own theme colour; only the menus follow the volume style
-  css.textContent += dlg + "{" + glass + "}" +
-    dlg + ".on," + dlg + ".foc{border:3px solid #fff!important;filter:brightness(1.35)}";
+  css.textContent += rows + "," + strip + "," + dlg + "{" + glass + "}" +
+    rows + ".on," + dlg + ".on," + dlg + ".foc{border:3px solid #fff!important;filter:brightness(1.35)}";
   const tint = () => {
     const v = V[S.vsty] || V[0], r = document.documentElement.style;
     r.setProperty("--va", v[2] + (v[1] === "s3" ? "d9" : "66"));
@@ -1673,29 +1618,4 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     };
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
-})();
-
-// glass channel list and strip, each theme in its own colour
-(() => {
-  // theme number: [light colour, deep colour]
-  const C = {
-    0: ["#ffe033", "#161b26"],
-    1: ["#8b4fe0", "#241040"], 2: ["#3b6cff", "#0a1747"], 3: ["#10b981", "#052e24"], 4: ["#e11d48", "#38070f"],
-    5: ["#d4af37", "#0a0908"], 6: ["#f0a68f", "#2a1620"], 7: ["#b8c7dd", "#171b22"],
-    8: ["#71717a", "#050506"], 9: ["#3b82f6", "#0b1222"], 10: ["#ffffff", "#334155"], 11: ["#a1a1aa", "#1e1f23"],
-    12: ["#8b5cf6", "#13101f"], 13: ["#10b981", "#0a1513"], 14: ["#f43f5e", "#180e13"], 15: ["#06b6d4", "#0a141a"],
-    16: ["#ff8a1f", "#15110e"], 17: ["#7c3aed", "#0e1020"]
-  };
-  const css = document.createElement("style");
-  css.textContent = Object.entries(C).map(([n, [a, b]]) => {
-    const t = "html body " + "#tv".repeat(6) + '.d5[data-roy="' + n + '"] ';
-    const list = t + "#list".repeat(6), strip = t + "#info".repeat(6);
-    return list + "," + strip + "{background:linear-gradient(135deg,#ffffff40," + a + "59 35%," + b + "99)!important;" +
-      "border:1.5px solid #ffffff73!important;box-shadow:inset 0 1px 0 #ffffff80,0 12px 32px #0006!important;" +
-      "-webkit-backdrop-filter:blur(16px) saturate(160%)!important;backdrop-filter:blur(16px) saturate(160%)!important}" +
-      list + " .items .it:not(.on):not(.now){background:linear-gradient(135deg,#ffffff30," + a + "33 50%," + b + "40)!important;" +
-      "border:1px solid #ffffff4d!important;box-shadow:inset 0 1px 0 #ffffff40!important}";
-  }).join("");
-  const add = () => document.head.appendChild(css);
-  if (document.readyState === "complete") add(); else addEventListener("load", add);
 })();
