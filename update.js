@@ -1,4 +1,4 @@
-//v:7.1
+//v:7.2
 // ئاگادارکردنەوەی وەشانی نوێ
 (() => {
   if (!window.Native) return;
@@ -504,7 +504,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     if (busy || !running) return;
     try {
       const c = String(await net(URL_ + "?t=" + Date.now()));
-      if (!ver(c) || c === running || (view !== "full" && view !== "info")) return;
+      if (!ver(c) || c === running || ver(c).localeCompare(ver(running), undefined, { numeric: true }) < 0 || (view !== "full" && view !== "info")) return; // never go back to an older version
       busy = true;
       localStorage.upjs = c;
       card("وەشانی " + ver(c) + " گەیشت", "ئەپەکە خۆی نوێ دەبێتەوە…");
@@ -722,8 +722,8 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
 
 // 7.1: ستایل و ڕەنگی S و Q بە دەستی خۆت (لە لیست و شریت)
 (() => {
-  const COL = [["زەرد","#ffe033"],["سەوز","#4ade80"],["شین","#38bdf8"],["سوور","#f43f5e"],["مۆر","#c084fc"],["پرتەقاڵی","#fb923c"],["پەمەیی","#f472b6"],["سپی","#ffffff"]];
-  const SH = ["خانە خانە","هێڵی لووس","خاڵ خاڵ","باریک","ئەستووری درەوشاوە","دەزووی ورد"];
+  const COL = [["زەرد","#ffe033"],["سەوز","#4ade80"],["شین","#38bdf8"],["سوور","#f43f5e"],["مۆر","#c084fc"],["پرتەقاڵی","#fb923c"],["پەمەیی","#f472b6"],["سپی","#ffffff"],["فیرۆزەیی","#2dd4bf"],["زێڕی","#ffd700"],["نیلی","#6366f1"],["لیمۆیی","#a3e635"],["ئاسمانی","#7dd3fc"],["ئاگرین","linear-gradient(90deg,#ffe033,#ff7a1a,#ff2d2d)"],["دەریا","linear-gradient(90deg,#35e0ff,#2f7bff,#7c3aed)"],["پەلکەزێڕینە","linear-gradient(90deg,#f43f5e,#fb923c,#ffe033,#4ade80,#38bdf8,#c084fc)"]];
+  const SH = ["خانە خانە","هێڵی لووس","خاڵ خاڵ","باریک","ئەستووری درەوشاوە","دەزووی ورد","سیگناڵ (بەرزبوونەوە)","هێڵی لار","ئەڵماس","چوارگۆشە","نیۆن","شووشەیی"];
   const mask = (m) => "-webkit-mask:" + m + "!important;mask:" + m + "!important;";
   const run = () => {
     if (S.sqS === undefined) { S.sqS = 0; S.sqQ = 1; S.sqSh = 0; save(); }
@@ -743,7 +743,15 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       sh(3, mask("none") + "height:5px!important;border-radius:5px!important") +
       sh(4, mask("none") + "height:15px!important;border-radius:15px!important") +
       T.trim() + "[data-sqsh='4'] .d5r u{box-shadow:inset 0 5px 4px #ffffff99,inset 0 -4px 4px #0006}" +
-      sh(5, mask("repeating-linear-gradient(90deg,#000 0 3px,#0000 3px 5px)") + "height:16px!important");
+      sh(5, mask("repeating-linear-gradient(90deg,#000 0 3px,#0000 3px 5px)") + "height:16px!important") +
+      sh(6, mask("repeating-linear-gradient(90deg,#000 0 6px,#0000 6px 9px)") + "height:18px!important;clip-path:polygon(0 70%,100% 0,100% 100%,0 100%)") +
+      sh(7, mask("repeating-linear-gradient(120deg,#000 0 7px,#0000 7px 11px)") + "height:13px!important") +
+      sh(8, mask("linear-gradient(45deg,#0000 25%,#000 25% 75%,#0000 75%) 0 0/12px 12px") + "height:12px!important") +
+      sh(9, mask("repeating-linear-gradient(90deg,#000 0 12px,#0000 12px 16px)") + "height:12px!important") +
+      sh(10, mask("none") + "height:8px!important;border-radius:8px!important;overflow:visible;background:#ffffff1f!important") +
+      T.trim() + "[data-sqsh='10'] .d5r u{border-radius:8px!important;filter:drop-shadow(0 0 4px #ffffffcc) drop-shadow(0 0 8px #ffffff66)}" +
+      sh(11, mask("none") + "height:14px!important;border-radius:14px!important;border:1px solid #ffffff80") +
+      T.trim() + "[data-sqsh='11'] .d5r u{border-radius:14px!important;opacity:.85;box-shadow:inset 0 6px 3px #ffffffb0}";
     document.head.appendChild(css);
     const apply = () => {
       const t = $("tv");
@@ -757,7 +765,7 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       const v = vals();
       document.querySelectorAll("#info [data-sq]").forEach((e) => { if (!e.querySelector(".d5r")) e.innerHTML = row(e.dataset.sq, v[e.dataset.sq]); });
       document.querySelectorAll("#list .lsq").forEach((e) => { if (!e.querySelector(".d5r")) e.innerHTML = row("S", v.S) + row("Q", v.Q); });
-      document.querySelectorAll("#list .d5r, #info .d5r").forEach((r) => {
+      document.querySelectorAll("#list .d5r, #info .d5r, #d5i .d5r").forEach((r) => {
         const k = r.dataset.k || r.querySelector("b").textContent.trim();
         r.dataset.k = k;
         r.querySelector("u").style.width = v[k] + "%";
@@ -768,8 +776,8 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
     views.sqx = () => head("ستایل و ڕەنگی S و Q") +
       '<div style="padding:6px 14px">' + row("S", 90) + row("Q", 70) + "</div>" +
       item("▦", "شێواز", SH[S.sqSh], () => change("sqSh", SH.length)) +
-      item('<b style="color:' + COL[S.sqS][1] + '">■</b>', "ڕەنگی S", COL[S.sqS][0], () => change("sqS", COL.length)) +
-      item('<b style="color:' + COL[S.sqQ][1] + '">■</b>', "ڕەنگی Q", COL[S.sqQ][0], () => change("sqQ", COL.length)) +
+      item('<i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:' + COL[S.sqS][1] + '"></i>', "ڕەنگی S", COL[S.sqS][0], () => change("sqS", COL.length)) +
+      item('<i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:' + COL[S.sqQ][1] + '"></i>', "ڕەنگی Q", COL[S.sqQ][0], () => change("sqQ", COL.length)) +
       item("↩", "گەڕانەوە", "", () => back());
     views.bstyle = views.sqx;
     const set = views.set;
@@ -780,6 +788,11 @@ if(document.readyState==="complete") run(); else addEventListener("load",run);
       if (view === "list" || view === "info") paint();
     };
     setInterval(() => { if (view === "list" || view === "info") paint(); }, 1000);
+    const watch = new MutationObserver(() => {
+      const bare = [...document.querySelectorAll("#info [data-sq], #list .lsq")].some((e) => !e.querySelector(".d5r"));
+      if (bare || document.querySelector("#list .d5r:not([data-k]), #info .d5r:not([data-k]), #d5i .d5r:not([data-k])")) { paint(); watch.takeRecords(); }
+    });
+    watch.observe($("tv"), { childList: true, subtree: true });
     apply(); draw();
   };
   if (document.readyState === "complete") run(); else addEventListener("load", run);
