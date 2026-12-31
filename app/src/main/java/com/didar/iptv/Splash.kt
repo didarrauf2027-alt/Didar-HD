@@ -20,16 +20,16 @@ import androidx.core.content.res.ResourcesCompat
 // The screen the app opens with: soft bubbles of pink, blue and yellow light drift behind, the Didar H comes
 // forward and settles, "Didar" rises under it with HD in a yellow capsule, a pink-to-blue line fills, and after
 // little more than a second it all fades away over the app, which loads behind it meanwhile.
-// Its ground is in the colours of the look chosen in Settings (Looks.kt).
+// Its ground is always purple, with a pink light in the middle, whatever look is chosen in Settings.
 object Splash {
     fun show(a: Activity) {
         val root = a.findViewById<ViewGroup?>(android.R.id.content) ?: return
         val dp = a.resources.displayMetrics.density
         fun px(v: Float) = (v * dp).toInt()
-        val look = Looks.now(a)
 
         val cover = FrameLayout(a)
-        cover.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, look.screen)
+        cover.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#2B1B4E"), Color.parseColor("#4A2C68"), Color.parseColor("#3A2250")))
         // Takes the touches meant for the app while it is there.
         cover.isClickable = true
 
@@ -110,7 +110,7 @@ object Splash {
         mark.scaleY = 0.4f
         mark.alpha = 0f
         mark.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(450).setInterpolator(OvershootInterpolator(1.6f)).start()
-        glow.animate().alpha(0.35f).setStartDelay(100).setDuration(600).start()
+        glow.animate().alpha(0.55f).setStartDelay(100).setDuration(600).start()
         // The bubbles come up one after another and drift a little upward.
         for ((k, b) in bubbles.withIndex()) {
             b.translationY = 20 * dp
