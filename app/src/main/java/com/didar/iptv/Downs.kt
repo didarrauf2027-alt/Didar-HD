@@ -71,8 +71,7 @@ object Downs {
 
     // Now and then (MainActivity.onMeters): do those that are down answer again? At most six at a time, away from the screen.
     fun look(c: Context, list: List<Channel>) {
-        // How sharp each channel is, looked at every two days (QualityScan.kt).
-        (c as? MainActivity)?.let { QualityScan.look(it, list) }
+        // QualityScan is not run: it opened other channels while one was watched, which made the picture stop.
         val now = SystemClock.elapsedRealtime()
         if (now - looked < LOOK_MS) return
         looked = now

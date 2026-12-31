@@ -411,7 +411,7 @@ class MainActivity : PlayerScreen() {
         playing = c
         prefs().edit().putString("last", c.url).apply()
         preview.stop()
-        Zap.warm(this, shown, c)
+        // Zap.warm is not called: a second line to the server while a channel plays can stop the picture.
         Lists.played(this, c.url)
         startStream(c)
         adapter.setPlaying(c.url)
