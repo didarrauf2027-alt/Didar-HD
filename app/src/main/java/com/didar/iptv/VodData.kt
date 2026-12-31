@@ -48,6 +48,7 @@ object VodData {
     @Volatile var cats = listOf(VodCat("kurdi", "فیلمی کوردی", "فیلمی کوردی"), VodCat("dub", "فیلمی دۆبلاژی کوردی", "فیلمی دۆبلاژ"),
         VodCat("series", "زنجیرە", "زنجیرە"), VodCat("kids", "منداڵان", "منداڵان"), VodCat("doc", "دۆکیۆمێنتاری", "دۆکیۆمێنتاری"))
         private set
+    fun putCats(l: List<VodCat>) { cats = l }
     fun catName(k: String) = cats.firstOrNull { it.id == k }?.name ?: ""
     // A child's profile has the children's alone (shown).
     fun catsOf(c: Context) = if (Profiles.now(c).kids) cats.filter { it.id == "kids" } else cats
@@ -93,6 +94,18 @@ object VodData {
     // The list: at once from what is kept, then from the server when it is older than half an hour (or "again").
     // "done" is called on the main thread, once or twice; "err" when nothing at all could be shown.
     fun load(c: Context, again: Boolean, done: (List<VodItem>) -> Unit, err: (String) -> Unit) {
+        // No server: from the channel list (VodList.kt).
+        if (VodList.on(c)) {
+            if (Guard.found(c) != null) { err("VOD لەگەڵ VPN یان ئەپی گرتنی لینک کار ناکات"); return }
+            val app = c.applicationContext
+            Thread {
+                try {
+                    val l = VodList.read(app)
+                    main.post { items = l; done(l) }
+                } catch (_: Exception) { main.post { err("لیستەکە نەخوێندرایەوە") } }
+            }.start()
+            return
+        }
         val p = prefs(c)
         if (items.isEmpty()) {
             try { items = parse(p.getString("vod_list", "") ?: "") ; at = p.getLong("vod_at", 0L) } catch (_: Exception) {}

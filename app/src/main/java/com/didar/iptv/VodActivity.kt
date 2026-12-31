@@ -113,9 +113,10 @@ class VodActivity : AppCompatActivity() {
         while (body.childCount > 2) body.removeViewAt(2)
         note.visibility = View.GONE
         var first: View? = null
+        val long = VodList.on(this)
         fun add(name: String, l: List<Pair<VodItem, Int>>) {
             if (l.isEmpty()) return
-            val v = row(name, l)
+            val v = row(name, if (long && p == VodRail.HOME) l.take(30) else l)
             if (first == null) first = v
         }
         if (p == VodRail.FIND) {
@@ -141,11 +142,29 @@ class VodActivity : AppCompatActivity() {
             val l = all.filter { it.cat == p }
             title.text = VodData.catName(p)
             sub.text = kurdishDigits(l.size.toString()) + " دانە"
-            l.chunked(6).forEachIndexed { i, g -> add(if (i == 0) "هەمووی" else "", g.map { it to 0 }) }
+            (if (long) l.take(60) else l).chunked(6).forEachIndexed { i, g -> add(if (i == 0) "هەمووی" else "", g.map { it to 0 }) }
+            if (long && l.size > 60) more(l, 60)
             if (l.isEmpty()) { note.text = "لەم بەشەدا هێشتا هیچ نییە"; note.visibility = View.VISIBLE }
         }
         Fonts.fit(title); Fonts.fit(sub); Fonts.fit(note)
         if (!keep) { scroll.scrollTo(0, 0); val f = first ?: rail.tab(p); f?.post { f.requestFocus() } }
+    }
+
+    // The next 60 of a long category, asked for with OK.
+    private fun more(l: List<VodItem>, from: Int) {
+        val b = text("زیاتر ▼", 16f, INK, true)
+        b.isFocusable = true
+        b.setPadding(dp(18f), dp(10f), dp(18f), dp(10f))
+        b.background = round(Y, 12f)
+        b.setOnFocusChangeListener { v, has -> v.background = if (has) round(Y, 12f, dp(3f), Color.WHITE) else round(Y, 12f) }
+        b.setOnClickListener {
+            body.removeView(b)
+            var first: View? = null
+            l.drop(from).take(60).chunked(6).forEach { g -> val v = row("", g.map { it to 0 }); if (first == null) first = v }
+            if (l.size > from + 60) more(l, from + 60)
+            first?.requestFocus()
+        }
+        body.addView(b, LinearLayout.LayoutParams(-2, -2).also { it.topMargin = dp(16f) })
     }
 
     // «گەڕان»: the films that answer, in rows of six under the box.
@@ -156,10 +175,11 @@ class VodActivity : AppCompatActivity() {
         note.text = "هیچ شتێک نەدۆزرایەوە"
         note.visibility = if (asked && l.isEmpty()) View.VISIBLE else View.GONE
         Fonts.fit(note)
-        l.chunked(6).forEachIndexed { i, g -> row(if (i == 0) kurdishDigits(l.size.toString()) + " ئەنجام" else "", g.map { it to 0 }) }
+        (if (VodList.on(this)) l.take(60) else l).chunked(6).forEachIndexed { i, g -> row(if (i == 0) kurdishDigits(l.size.toString()) + " ئەنجام" else "", g.map { it to 0 }) }
         // N4: nothing found, so it may be asked for; the panel shows what was asked, and by how many.
         val q = heard.firstOrNull { it.isNotBlank() }?.trim() ?: return
-        if (l.isNotEmpty()) return
+        // With no server there is nobody to ask.
+        if (l.isNotEmpty() || VodList.on(this)) return
         val b = text("داوای «$q» بکە", 16f, INK, true)
         b.isFocusable = true
         b.setPadding(dp(18f), dp(10f), dp(18f), dp(10f))
