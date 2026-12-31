@@ -12,6 +12,10 @@ import java.net.Socket
 import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 // The viewer's own list, added in Settings after a code (SourcesUi.kt): an M3U link, an Xtream account or a MAC
 // portal. Each is made into M3U text, so the rest of the app reads it as it reads any list.
@@ -24,12 +28,17 @@ object Sources {
 
     private val AGENTS = listOf("VLC/3.0.20 LibVLC/3.0.20", "IPTVSmartersPro", "okhttp/4.12.0", "Mozilla/5.0")
 
+    // What worked the last time, so that refused ways are not tried again on every load.
+    @Volatile private var good = 0
+    @Volatile private var apiOnly = false
+
     private fun prefs(c: Context) = c.getSharedPreferences("kurdtv", Context.MODE_PRIVATE)
     fun type(c: Context) = prefs(c).getString("src_type", "") ?: ""
     fun value(c: Context, k: String) = prefs(c).getString("src_$k", "") ?: ""
 
     fun set(c: Context, type: String, a: String = "", b: String = "", d: String = "") {
-        prefs(c).edit().putString("src_type", type).putString("src_a", a).putString("src_b", b).putString("src_c", d).apply()
+        prefs(c).edit().putString("src_type", type).putString("src_a", a).putString("src_b", b).putString("src_c", d).putBoolean("src_api", false).apply()
+        apiOnly = false
         token = ""
     }
 
@@ -44,7 +53,7 @@ object Sources {
         h.connectTimeout = 15_000
         h.readTimeout = 60_000
         // Many IPTV servers answer a media player and refuse a browser's name.
-        h.setRequestProperty("User-Agent", AGENTS[agent])
+        h.setRequestProperty("User-Agent", AGENTS[(good + agent) % AGENTS.size])
         for ((k, v) in headers) h.setRequestProperty(k, v)
         try {
             val code = h.responseCode
@@ -54,33 +63,39 @@ object Sources {
             // Refused: some servers answer only the players they know.
             if (code == 403 && "User-Agent" !in headers && agent < AGENTS.lastIndex) return get(u, headers, hops, agent + 1)
             if (code != 200) throw IOException("HTTP $code")
+            if ("User-Agent" !in headers && agent > 0) good = (good + agent) % AGENTS.size
             return h.inputStream.bufferedReader().use { it.readText() }
         } finally { h.disconnect() }
     }
 
     // The list of the source chosen. Not for the main thread.
     fun text(c: Context): String {
+        good = prefs(c).getInt("src_agent", 0).coerceIn(0, AGENTS.lastIndex)
+        apiOnly = prefs(c).getBoolean("src_api", false)
         val t = when (type(c)) {
             XTREAM -> xtream(address(value(c, "a")).trimEnd('/'), value(c, "b"), value(c, "c"))
             MAC -> mac(c)
             else -> m3u(address(value(c, "a")))
         }
         if (!t.contains("#EXTINF")) throw IOException("not a list")
+        prefs(c).edit().putInt("src_agent", good).putBoolean("src_api", apiOnly).apply()
         return t
     }
 
     // An M3U link. A server that closes the download of a get.php link often still gives the same account's
     // channels by player_api, so the name and password in the link are used for that.
     private fun m3u(link: String): String {
-        try { return get(link) } catch (e: IOException) {
-            val at = link.indexOf("/get.php?")
-            if (at < 0) throw e
-            val q = link.substring(at + "/get.php?".length).split('&')
-                .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
-            val user = q["username"] ?: throw e
-            val pass = q["password"] ?: throw e
-            return xtream(link.substring(0, at), user, pass)
-        }
+        val at = link.indexOf("/get.php?")
+        var refused: IOException? = null
+        if (!apiOnly || at < 0) try { return get(link) } catch (e: IOException) { refused = e }
+        if (at < 0) throw refused ?: IOException("not a list")
+        val q = link.substring(at + "/get.php?".length).split('&')
+            .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
+        val user = q["username"] ?: throw refused ?: IOException("not a list")
+        val pass = q["password"] ?: throw refused ?: IOException("not a list")
+        // get.php was asked just now, so it is not asked a second time.
+        apiOnly = true
+        return try { xtream(link.substring(0, at), user, pass) } catch (e: Exception) { apiOnly = false; throw e }
     }
 
     // One channel as two lines of M3U. A comma would cut the name (M3u.kt), so it is written the Kurdish way.
@@ -95,17 +110,21 @@ object Sources {
     // ---- Xtream: the provider's own M3U (live, films and series); where that is closed, live and films by player_api.
     private fun xtream(base: String, user: String, pass: String): String {
         val who = "username=" + enc(user) + "&password=" + enc(pass)
-        try {
+        if (!apiOnly) try {
             val all = get("$base/get.php?$who&type=m3u_plus&output=ts")
             if (all.contains("#EXTINF")) return all
         } catch (_: IOException) {}
         val api = "$base/player_api.php?$who"
         val out = StringBuilder("#EXTM3U\n")
-        fun part(cats: String, streams: String, path: String) {
+        // Two answers are fetched at a time.
+        val pool = Executors.newFixedThreadPool(2)
+        fun fetch(action: String) = pool.submit(Callable { get("$api&action=$action") })
+        fun wait(f: Future<String>): String = try { f.get() } catch (e: ExecutionException) { throw e.cause ?: e }
+        fun part(cats: Future<String>, streams: Future<String>, path: String) {
             val names = HashMap<String, String>()
-            val cs = JSONArray(get("$api&action=$cats"))
+            val cs = JSONArray(wait(cats))
             for (i in 0 until cs.length()) cs.optJSONObject(i)?.let { names[it.optString("category_id")] = it.optString("category_name") }
-            val l = JSONArray(get("$api&action=$streams"))
+            val l = JSONArray(wait(streams))
             for (i in 0 until l.length()) {
                 val o = l.optJSONObject(i) ?: continue
                 val ext = if (path == "live") "ts" else o.optString("container_extension").ifEmpty { "mp4" }
@@ -113,8 +132,15 @@ object Sources {
                     "$base/$path/" + enc(user) + "/" + enc(pass) + "/" + o.optString("stream_id") + "." + ext)
             }
         }
-        part("get_live_categories", "get_live_streams", "live")
-        try { part("get_vod_categories", "get_vod_streams", "movie") } catch (_: Exception) {}
+        try {
+            val liveCats = fetch("get_live_categories")
+            val liveList = fetch("get_live_streams")
+            val vodCats = fetch("get_vod_categories")
+            val vodList = fetch("get_vod_streams")
+            part(liveCats, liveList, "live")
+            try { part(vodCats, vodList, "movie") } catch (_: Exception) {}
+        } finally { pool.shutdownNow() }
+        apiOnly = true
         return out.toString()
     }
 
