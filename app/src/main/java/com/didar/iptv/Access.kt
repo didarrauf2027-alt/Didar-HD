@@ -62,6 +62,8 @@ object Access {
         refused = ctx.getString(R.string.code_invalid)
         app = ctx.applicationContext
         if (!Seal.genuine(ctx)) throw CodeException(CHANGED)
+        // No server: the code is looked up in codes.json (fromCodes).
+        if (api.endsWith(".invalid")) return CODES + code.trim().uppercase(Locale.ROOT)
         return api + "/list?code=" + URLEncoder.encode(code.trim(), "UTF-8") + "&" + who(ctx)
     }
 
@@ -73,6 +75,8 @@ object Access {
         api = ctx.getString(R.string.api_url).trimEnd('/')
         refused = ctx.getString(R.string.code_invalid)
         if (!Seal.genuine(ctx)) throw CodeException(CHANGED)
+        // No server: no code can be made here, so the code screen asks for one.
+        if (api.endsWith(".invalid")) throw CodeException(ctx.getString(R.string.enter_code))
         val c = URL(api + "/join?" + who(ctx)).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 20000
@@ -122,6 +126,7 @@ object Access {
     // Our list is asked for signed, and comes locked for this device (Seal.kt); when the device's clock is far off,
     // it is asked once more with the server's time.
     fun fetch(u: String, again: Boolean = false): String {
+        if (u.startsWith(CODES)) return fromCodes(u.removePrefix(CODES))
         val c = URL(u).openConnection()
         c.connectTimeout = 15000
         c.readTimeout = 30000
@@ -162,6 +167,23 @@ object Access {
             if (p.getString("dev_key", "") != dev) p.edit().putString("dev_key", dev).apply()
         }
         if (ours) c.getHeaderField("x-paid")?.let { paid = it.trim() == "1" }
+        return text
+    }
+
+    private const val CODES = "codes:"
+
+    // Without a server: the code, its end date and its list come from codes.json.
+    private fun fromCodes(code: String): String {
+        val ctx = app ?: throw IOException("no app")
+        val all = JSONObject(fetch(ctx.getString(R.string.codes_url)))
+        val entry = all.optJSONObject(code) ?: throw CodeException(refused)
+        val end = entry.optString("expires")
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+        if (end.isNotEmpty() && end < today) throw CodeException(ctx.getString(R.string.code_expired))
+        val text = fetch(entry.optString("url").ifEmpty { all.optString("url") })
+        if (!text.contains("#EXTINF")) throw IOException("not a list")
+        expires = end.ifEmpty { "none" }
+        paid = true
         return text
     }
 

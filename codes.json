@@ -1,0 +1,13 @@
+{
+  "url": "https://raw.githubusercontent.com/didarrauf2027-alt/DidarHDVIP/refs/heads/main/DidarHDVIP",
+  "devices": {
+    "0000-0000-0001": { "name": "نموونە ١", "expires": "2027-12-04" }
+  },
+  "DIDAR-1234": {
+    "url": "https://raw.githubusercontent.com/didarrauf2027-alt/DidarHDVIP/refs/heads/main/DidarHDVIP"
+  },
+  "FREE-2027": {
+    "url": "https://raw.githubusercontent.com/didarrauf2027-alt/DidarHDVIP/refs/heads/main/DidarHDVIP",
+    "expires": "2027-01-31"
+  }
+}
