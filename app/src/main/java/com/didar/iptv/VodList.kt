@@ -15,7 +15,7 @@ object VodList {
 
     @Volatile private var stamp = 0L
 
-    fun on(c: Context) = c.getString(R.string.api_url).trimEnd('/').endsWith(".invalid")
+    fun on(c: Context) = true
 
     private class Found(val title: String, val poster: String, val cat: String, val pay: Boolean) {
         val eps = ArrayList<Triple<Int, Int, String>>()

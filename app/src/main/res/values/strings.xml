@@ -19,7 +19,7 @@
     <string name="not_activated_msg">ئەم ژمارەیە بنێرە بۆ بەڕێوەبەر:\n\n%s\n\nدوای چالاککردن «نوێکردنەوە» دابگرە.</string>
     <string name="watermark_text">DIDAR HD</string>
     <string name="codes_url">https://raw.githubusercontent.com/didarrauf2027-alt/Didar-HD/main/codes.json</string>
-    <string name="api_url">https://api.invalid</string>
+    <string name="api_url">https://didar.didarrauf2027-e2c.workers.dev</string>
     <string name="default_url"></string>
     <string name="packages">Category</string>
     <string name="edit">Edit</string>
