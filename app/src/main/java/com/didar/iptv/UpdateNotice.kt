@@ -56,6 +56,8 @@ fun percent(done: Long, total: Long): Int = if (total <= 0) -1 else (done * 100 
 class UpdateNotice private constructor(private val a: Activity, private val up: Update) {
     companion object {
         private const val EVERY_MS = 6 * 60 * 60 * 1000L
+        // With no server, the newest version is read from app.json of the app's repository on GitHub.
+        private const val GITHUB = "https://raw.githubusercontent.com/didarrauf2027-alt/Didar-HD/main/app.json"
         private var asked = 0L            // when the server last answered (0 = not yet)
         private var last: Update? = null  // what it said then
         private var busy = false
@@ -75,7 +77,7 @@ class UpdateNotice private constructor(private val a: Activity, private val up: 
             val api = a.getString(R.string.api_url).trimEnd('/')
             val installed = installed(a)
             Thread {
-                val answer = try { read("$api/app") } catch (_: Exception) { null }
+                val answer = try { read(if (api.endsWith(".invalid")) GITHUB else "$api/app") } catch (_: Exception) { null }
                 a.runOnUiThread {
                     busy = false
                     // Without an answer (no internet, say) the server is asked again the next time.
