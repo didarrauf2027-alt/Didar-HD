@@ -33,8 +33,18 @@ internal fun MainActivity.load(first: Boolean = false) {
     Thread {
         try {
             val playlistUrl = if (code.isNotEmpty()) Access.resolve(this, code) else direct
-            val text = Access.fetch(playlistUrl)
-            p.edit().putString("expires", Access.expires).apply()
+            // The viewer's own list (Sources.kt) only after a code, and the code is still asked about first:
+            // a wrong or ended one is refused as before.
+            val own = code.isNotEmpty() && Sources.type(this).isNotEmpty()
+            val text = if (own) {
+                try {
+                    Access.fetch(playlistUrl)
+                    p.edit().putString("expires", Access.expires).apply()
+                } catch (e: CodeException) { throw e } catch (_: Exception) {}
+                Sources.text(this)
+            } else {
+                Access.fetch(playlistUrl).also { p.edit().putString("expires", Access.expires).apply() }
+            }
             val parsed = if (first && Quick.same(text)) null else {
                 cacheFile.writeText(text)
                 M3u.parse(text, getString(R.string.other_group))

@@ -409,6 +409,7 @@ class UpdateDone : BroadcastReceiver() {
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        Sources.serve(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, state: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {}

@@ -1,0 +1,193 @@
+package com.didar.iptv
+
+import android.content.Context
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URL
+import java.net.URLEncoder
+
+// The viewer's own list, added in Settings after a code (SourcesUi.kt): an M3U link, an Xtream account or a MAC
+// portal. Each is made into M3U text, so the rest of the app reads it as it reads any list.
+object Sources {
+    const val M3U = "m3u"
+    const val XTREAM = "xtream"
+    const val MAC = "mac"
+    private const val PORT = 38917
+    private const val MAG = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
+
+    private fun prefs(c: Context) = c.getSharedPreferences("kurdtv", Context.MODE_PRIVATE)
+    fun type(c: Context) = prefs(c).getString("src_type", "") ?: ""
+    fun value(c: Context, k: String) = prefs(c).getString("src_$k", "") ?: ""
+
+    fun set(c: Context, type: String, a: String = "", b: String = "", d: String = "") {
+        prefs(c).edit().putString("src_type", type).putString("src_a", a).putString("src_b", b).putString("src_c", d).apply()
+        token = ""
+    }
+
+    private fun address(s: String): String {
+        val t = s.trim()
+        return if ("://" in t) t else "http://$t"
+    }
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
+    private fun get(u: String, headers: Map<String, String> = emptyMap()): String {
+        val h = URL(u).openConnection() as HttpURLConnection
+        h.connectTimeout = 15_000
+        h.readTimeout = 60_000
+        h.setRequestProperty("User-Agent", "Mozilla/5.0")
+        for ((k, v) in headers) h.setRequestProperty(k, v)
+        try {
+            if (h.responseCode != 200) throw IOException("HTTP " + h.responseCode)
+            return h.inputStream.bufferedReader().use { it.readText() }
+        } finally { h.disconnect() }
+    }
+
+    // The list of the source chosen. Not for the main thread.
+    fun text(c: Context): String {
+        val t = when (type(c)) {
+            XTREAM -> xtream(address(value(c, "a")).trimEnd('/'), value(c, "b"), value(c, "c"))
+            MAC -> mac(c)
+            else -> get(address(value(c, "a")))
+        }
+        if (!t.contains("#EXTINF")) throw IOException("not a list")
+        return t
+    }
+
+    // One channel as two lines of M3U. A comma would cut the name (M3u.kt), so it is written the Kurdish way.
+    private fun line(out: StringBuilder, name: String, logo: String, group: String, url: String) {
+        fun clean(s: String) = s.replace('\n', ' ').replace('\r', ' ').replace("\"", "'")
+        out.append("#EXTINF:-1")
+        if (logo.startsWith("http")) out.append(" tvg-logo=\"").append(clean(logo)).append('"')
+        out.append(" group-title=\"").append(clean(group)).append("\",").append(clean(name).replace(',', '،')).append('\n')
+        out.append(url).append('\n')
+    }
+
+    // ---- Xtream: the provider's own M3U (live, films and series); where that is closed, live and films by player_api.
+    private fun xtream(base: String, user: String, pass: String): String {
+        val who = "username=" + enc(user) + "&password=" + enc(pass)
+        try {
+            val all = get("$base/get.php?$who&type=m3u_plus&output=ts")
+            if (all.contains("#EXTINF")) return all
+        } catch (_: IOException) {}
+        val api = "$base/player_api.php?$who"
+        val out = StringBuilder("#EXTM3U\n")
+        fun part(cats: String, streams: String, path: String) {
+            val names = HashMap<String, String>()
+            val cs = JSONArray(get("$api&action=$cats"))
+            for (i in 0 until cs.length()) cs.optJSONObject(i)?.let { names[it.optString("category_id")] = it.optString("category_name") }
+            val l = JSONArray(get("$api&action=$streams"))
+            for (i in 0 until l.length()) {
+                val o = l.optJSONObject(i) ?: continue
+                val ext = if (path == "live") "ts" else o.optString("container_extension").ifEmpty { "mp4" }
+                line(out, o.optString("name"), o.optString("stream_icon"), names[o.optString("category_id")] ?: "",
+                    "$base/$path/" + enc(user) + "/" + enc(pass) + "/" + o.optString("stream_id") + "." + ext)
+            }
+        }
+        part("get_live_categories", "get_live_streams", "live")
+        try { part("get_vod_categories", "get_vod_streams", "movie") } catch (_: Exception) {}
+        return out.toString()
+    }
+
+    // ---- MAC portal (Stalker): the live channels. A channel's link lives a short while, so the list holds an
+    // address on this device, and the portal is asked for the real link when the channel is opened (serve).
+    @Volatile private var token = ""
+    @Volatile private var api = ""
+
+    private fun root(portal: String) = address(portal).trimEnd('/').removeSuffix("/c")
+
+    private fun headers(c: Context): Map<String, String> {
+        val h = hashMapOf(
+            "User-Agent" to MAG, "X-User-Agent" to "Model: MAG250; Link: WiFi", "Referer" to root(value(c, "a")) + "/c/",
+            "Cookie" to "mac=" + enc(value(c, "b").trim().uppercase()) + "; stb_lang=en; timezone=Asia%2FBaghdad")
+        if (token.isNotEmpty()) h["Authorization"] = "Bearer $token"
+        return h
+    }
+
+    private fun ask(c: Context, q: String): Any {
+        val o = JSONObject(get("$api?$q&JsHttpRequest=1-xml", headers(c)))
+        return o.opt("js") ?: throw IOException("portal")
+    }
+
+    @Synchronized
+    private fun login(c: Context) {
+        val r = root(value(c, "a"))
+        var last: Exception = IOException("portal")
+        for (p in listOf("$r/portal.php", "$r/server/load.php", "$r/stalker_portal/server/load.php")) {
+            try {
+                api = p
+                token = ""
+                token = (ask(c, "type=stb&action=handshake") as JSONObject).getString("token")
+                ask(c, "type=stb&action=get_profile")
+                return
+            } catch (e: Exception) { last = e }
+        }
+        token = ""
+        throw IOException(last.message)
+    }
+
+    private fun mac(c: Context): String {
+        login(c)
+        val names = HashMap<String, String>()
+        val gs = ask(c, "type=itv&action=get_genres") as JSONArray
+        for (i in 0 until gs.length()) gs.optJSONObject(i)?.let { names[it.optString("id")] = it.optString("title") }
+        val data = (ask(c, "type=itv&action=get_all_channels") as JSONObject).getJSONArray("data")
+        val out = StringBuilder("#EXTM3U\n")
+        for (i in 0 until data.length()) {
+            val o = data.optJSONObject(i) ?: continue
+            val cmd = o.optString("cmd")
+            if (cmd.isEmpty()) continue
+            val key = Base64.encodeToString(cmd.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            line(out, o.optString("name"), o.optString("logo"), names[o.optString("tv_genre_id")] ?: "",
+                "http://127.0.0.1:$PORT/mac/$key.ts")
+        }
+        return out.toString()
+    }
+
+    private fun link(c: Context, cmd: String): String {
+        fun once(): String {
+            val js = ask(c, "type=itv&action=create_link&cmd=" + enc(cmd)) as JSONObject
+            val u = js.getString("cmd").trim().substringAfterLast(' ')
+            if (!u.startsWith("http") && !u.startsWith("rtmp") && !u.startsWith("rtsp")) throw IOException("portal")
+            return u
+        }
+        if (token.isNotEmpty()) try { return once() } catch (_: Exception) {}
+        login(c)
+        return once()
+    }
+
+    @Volatile private var server: ServerSocket? = null
+
+    // Answers the players of this app alone (127.0.0.1): "/mac/<channel>.ts" is sent on to the portal's link.
+    fun serve(c: Context) {
+        if (server != null) return
+        val app = c.applicationContext
+        val s = try { ServerSocket(PORT, 20, InetAddress.getByName("127.0.0.1")) } catch (_: Exception) { return }
+        server = s
+        Thread {
+            while (true) {
+                val k = try { s.accept() } catch (_: Exception) { break }
+                Thread { answer(app, k) }.start()
+            }
+        }.also { it.isDaemon = true }.start()
+    }
+
+    private fun answer(c: Context, k: Socket) {
+        try {
+            k.soTimeout = 10_000
+            val path = k.getInputStream().bufferedReader().readLine()?.split(' ')?.getOrNull(1) ?: return
+            val reply = try {
+                if (type(c) != MAC || !path.startsWith("/mac/")) throw IOException("no")
+                val cmd = String(Base64.decode(path.removePrefix("/mac/").substringBefore('.'), Base64.URL_SAFE), Charsets.UTF_8)
+                "HTTP/1.1 302 Found\r\nLocation: " + link(c, cmd) + "\r\n"
+            } catch (_: Exception) { "HTTP/1.1 502 Bad Gateway\r\n" }
+            k.getOutputStream().write((reply + "Content-Length: 0\r\nConnection: close\r\n\r\n").toByteArray(Charsets.UTF_8))
+        } catch (_: Exception) {
+        } finally { try { k.close() } catch (_: Exception) {} }
+    }
+}

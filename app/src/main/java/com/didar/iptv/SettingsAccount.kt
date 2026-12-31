@@ -66,6 +66,7 @@ internal fun SettingsScreen.account() {
     dev.addView(text(Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE, 13f, "#CFD8EE"))
     right.addView(dev, lp())
     right.addView(button("نوێکردنەوەی لیستی کەناڵەکان", 'y') { dialog.dismiss(); onRefresh() }, lp(top = 8f))
+    if (code.isNotEmpty()) right.addView(button("M3U · Xtream · MAC Portal") { sources() }, lp(top = 8f))
     right.addView(button("گۆڕینی کۆدی چالاککردن") { dialog.dismiss(); onCode() }, lp(top = 8f))
     right.addView(button("گەڕاندنەوەی ڕیزبەندی کەناڵەکان") { dialog.dismiss(); onResetOrder() }, lp(top = 8f))
     add(pair(left, right), 12f)
