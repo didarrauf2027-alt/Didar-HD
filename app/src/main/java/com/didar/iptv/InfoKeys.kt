@@ -164,12 +164,7 @@ class InfoKeys(a: Activity, private val box: LinearLayout) : InfoParts(a), InfoV
             brand.gravity = Gravity.CENTER_HORIZONTAL
             val mark = ImageView(a)
             mark.setImageResource(R.drawable.logo_h)
-            brand.addView(mark, LinearLayout.LayoutParams(px(28f), px(26f)))
-            val word = text(17f, skin.accent, true, brandName)
-            val fontId = a.resources.getIdentifier("my_font", "font", a.packageName)
-            val own = if (fontId == 0) null else try { androidx.core.content.res.ResourcesCompat.getFont(a, fontId) } catch (_: Exception) { null }
-            if (own != null) word.setTypeface(own, Typeface.BOLD)
-            brand.addView(word, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = px(3f) })
+            brand.addView(mark, LinearLayout.LayoutParams(px(42f), px(39f)))
             add(top, brand, 14f)
         }
         box.addView(top)

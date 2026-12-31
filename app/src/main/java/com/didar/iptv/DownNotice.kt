@@ -152,13 +152,8 @@ class DownNotice(private val a: Activity, private val again: () -> Unit) {
             it.interpolator = LinearInterpolator()
         }
 
-        // The app's H, small in the corner, as receivers keep their mark on the screen.
-        val corner = mark(30f)
-        corner.alpha = .7f
         root.addView(holder, FrameLayout.LayoutParams(-1, -1))
-        root.addView(corner, FrameLayout.LayoutParams(px(30f), px(30f), Gravity.TOP or Gravity.END).also {
-            it.setMargins(0, px(18f), px(22f), 0)
-        })
+        // The mark in the corner is the screen's own (PlayerBits.kt).
         root.visibility = View.GONE
         // The list opens and closes while this is up: what is shown moves with it.
         root.viewTreeObserver.addOnGlobalLayoutListener { place() }

@@ -15,37 +15,39 @@ fun pictureGap(boxW: Int, boxH: Int, picW: Float, picH: Float): Pair<Int, Int> {
     return Pair(((boxW - picW * scale) / 2).toInt(), ((boxH - picH * scale) / 2).toInt())
 }
 
-// Puts the Didar mark (logo_h) small, in the top right corner of the screen, close to its edge. It is not seen until a
-// channel starts to play (flashMark).
+// The Didar mark on its purple square, in the top right corner of the screen. It is always there.
 // "own" is a picture named my_logo, when the app has one.
 fun showWatermark(image: ImageView, own: Int, dp: Float) {
     image.setImageResource(if (own != 0) own else R.drawable.logo_h)
+    image.background = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xFF9B3FB5.toInt(), 0xFF3A3FB0.toInt())
+    ).also { it.cornerRadius = 8 * dp }
+    image.scaleType = ImageView.ScaleType.FIT_CENTER
+    val pad = (6 * dp).toInt()
+    image.setPadding(pad, pad, pad, pad)
     (image.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-        it.topMargin = (7 * dp).toInt()
-        it.rightMargin = (14 * dp).toInt()
+        it.width = (34 * dp).toInt()
+        it.height = (34 * dp).toInt()
+        it.topMargin = (18 * dp).toInt()
+        it.rightMargin = (22 * dp).toInt()
         image.layoutParams = it
     }
-    image.visibility = View.INVISIBLE
+    image.alpha = 0.85f
+    image.visibility = View.VISIBLE
 }
 
-// A channel has begun to play: the Didar mark comes softly, stays as long as the channel card does (Settings) and goes.
+// A channel has begun to play: the mark stays as it is.
 fun flashMark(mark: View) {
-    (mark.tag as? Runnable)?.let { mark.removeCallbacks(it) }
-    val go = Runnable { mark.animate().alpha(0f).setDuration(600).withEndAction { mark.visibility = View.INVISIBLE }.start() }
-    mark.tag = go
-    mark.animate().cancel()
-    if (mark.visibility != View.VISIBLE) mark.alpha = 0f
     mark.visibility = View.VISIBLE
-    mark.animate().alpha(0.85f).setDuration(400).withEndAction(null).start()
-    mark.postDelayed(go, SettingsScreen.infoMs(mark.context))
 }
 
 // How far a channel's own logo stays from the top or the bottom of the screen (pixels); "gap" is the space
 // beside and above the picture. A logo that would touch the Didar mark (top right corner) goes below it.
 fun markEdge(pos: String, gap: Pair<Int, Int>, dp: Float): Int {
     val edge = gap.second + (12 * dp).toInt()
-    val touches = pos == "tr" && gap.first < 28 * dp && gap.second < 20 * dp
-    return if (touches) maxOf(edge, (32 * dp).toInt()) else edge
+    val touches = pos == "tr" && gap.first < 56 * dp && gap.second < 52 * dp
+    return if (touches) maxOf(edge, (58 * dp).toInt()) else edge
 }
 
 // How the size of a picture is written in the info bar: "1080p" (style "p"), or a name such as FHD.
