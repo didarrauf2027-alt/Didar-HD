@@ -36,14 +36,19 @@ object Sources {
     }
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
-    private fun get(u: String, headers: Map<String, String> = emptyMap()): String {
+    private fun get(u: String, headers: Map<String, String> = emptyMap(), hops: Int = 0): String {
         val h = URL(u).openConnection() as HttpURLConnection
         h.connectTimeout = 15_000
         h.readTimeout = 60_000
-        h.setRequestProperty("User-Agent", "Mozilla/5.0")
+        // Many IPTV servers answer a media player and refuse a browser's name.
+        h.setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20")
         for ((k, v) in headers) h.setRequestProperty(k, v)
         try {
-            if (h.responseCode != 200) throw IOException("HTTP " + h.responseCode)
+            val code = h.responseCode
+            // A move from http to https (or back) is not followed by Android on its own.
+            val next = h.getHeaderField("Location")
+            if (code in 300..399 && next != null && hops < 5) return get(URL(URL(u), next).toString(), headers, hops + 1)
+            if (code != 200) throw IOException("HTTP $code")
             return h.inputStream.bufferedReader().use { it.readText() }
         } finally { h.disconnect() }
     }

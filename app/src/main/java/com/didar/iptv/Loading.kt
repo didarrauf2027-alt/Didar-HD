@@ -64,7 +64,10 @@ internal fun MainActivity.load(first: Boolean = false) {
         } catch (e: Exception) {
             runOnUiThread {
                 ChannelSearch.failed()
-                say(getString(R.string.load_failed))
+                // For the viewer's own list, say why (without the address, which may hold a password).
+                val why = if (Sources.type(this).isEmpty()) "" else
+                    "\n" + e.javaClass.simpleName + ": " + (e.message ?: "").replace(Regex("\\S*://\\S*"), "…").take(80)
+                say(getString(R.string.load_failed) + why)
                 if (shown.isEmpty() && fullscreen) setFullscreen(false)
             }
         }
