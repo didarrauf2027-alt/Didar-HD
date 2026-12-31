@@ -10,6 +10,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.net.URLDecoder
 import java.net.URLEncoder
 
 // The viewer's own list, added in Settings after a code (SourcesUi.kt): an M3U link, an Xtream account or a MAC
@@ -20,6 +21,8 @@ object Sources {
     const val MAC = "mac"
     private const val PORT = 38917
     private const val MAG = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
+
+    private val AGENTS = listOf("VLC/3.0.20 LibVLC/3.0.20", "IPTVSmartersPro", "okhttp/4.12.0", "Mozilla/5.0")
 
     private fun prefs(c: Context) = c.getSharedPreferences("kurdtv", Context.MODE_PRIVATE)
     fun type(c: Context) = prefs(c).getString("src_type", "") ?: ""
@@ -36,18 +39,20 @@ object Sources {
     }
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
-    private fun get(u: String, headers: Map<String, String> = emptyMap(), hops: Int = 0): String {
+    private fun get(u: String, headers: Map<String, String> = emptyMap(), hops: Int = 0, agent: Int = 0): String {
         val h = URL(u).openConnection() as HttpURLConnection
         h.connectTimeout = 15_000
         h.readTimeout = 60_000
         // Many IPTV servers answer a media player and refuse a browser's name.
-        h.setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20")
+        h.setRequestProperty("User-Agent", AGENTS[agent])
         for ((k, v) in headers) h.setRequestProperty(k, v)
         try {
             val code = h.responseCode
             // A move from http to https (or back) is not followed by Android on its own.
             val next = h.getHeaderField("Location")
-            if (code in 300..399 && next != null && hops < 5) return get(URL(URL(u), next).toString(), headers, hops + 1)
+            if (code in 300..399 && next != null && hops < 5) return get(URL(URL(u), next).toString(), headers, hops + 1, agent)
+            // Refused: some servers answer only the players they know.
+            if (code == 403 && "User-Agent" !in headers && agent < AGENTS.lastIndex) return get(u, headers, hops, agent + 1)
             if (code != 200) throw IOException("HTTP $code")
             return h.inputStream.bufferedReader().use { it.readText() }
         } finally { h.disconnect() }
@@ -58,10 +63,24 @@ object Sources {
         val t = when (type(c)) {
             XTREAM -> xtream(address(value(c, "a")).trimEnd('/'), value(c, "b"), value(c, "c"))
             MAC -> mac(c)
-            else -> get(address(value(c, "a")))
+            else -> m3u(address(value(c, "a")))
         }
         if (!t.contains("#EXTINF")) throw IOException("not a list")
         return t
+    }
+
+    // An M3U link. A server that closes the download of a get.php link often still gives the same account's
+    // channels by player_api, so the name and password in the link are used for that.
+    private fun m3u(link: String): String {
+        try { return get(link) } catch (e: IOException) {
+            val at = link.indexOf("/get.php?")
+            if (at < 0) throw e
+            val q = link.substring(at + "/get.php?".length).split('&')
+                .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
+            val user = q["username"] ?: throw e
+            val pass = q["password"] ?: throw e
+            return xtream(link.substring(0, at), user, pass)
+        }
     }
 
     // One channel as two lines of M3U. A comma would cut the name (M3u.kt), so it is written the Kurdish way.
