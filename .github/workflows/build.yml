@@ -109,3 +109,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk DIDAR_HD.apk
           gh release create "v$VERSION_CODE" DIDAR_HD.apk --target "$GITHUB_SHA" --title "DIDAR HD 1.$VERSION_CODE" --notes "Version 1.$VERSION_CODE" || gh release upload "v$VERSION_CODE" DIDAR_HD.apk --clobber
+      - name: Update V1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload V1 app/build/outputs/apk/debug/app-debug.apk --clobber
