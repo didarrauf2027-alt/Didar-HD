@@ -15,6 +15,7 @@ object Fresh {
     const val NEW = "✨ نوێ"
     private const val DAYS = 7
     private var seen: Map<String, Long>? = null
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun key(ch: Channel) = ch.name.trim().lowercase(Locale.ROOT).replace('\t', ' ')
     private fun today() = (System.currentTimeMillis() + 3 * 3_600_000L) / 86_400_000L
@@ -40,7 +41,11 @@ object Fresh {
             if (k.isNotEmpty() && k !in out) out[k] = old[k] ?: if (first) 0L else t
         }
         seen = out
-        try { file(c).writeText(out.entries.joinToString("\n") { it.key + "\t" + it.value }) } catch (_: Exception) {}
+        if (!first && out == old) return
+        // Written beside the drawing of the screen, not before it.
+        writer.execute {
+            try { file(c).writeText(out.entries.joinToString("\n") { it.key + "\t" + it.value }) } catch (_: Exception) {}
+        }
     }
 
     // How many days ago a channel came (0 = today); null when it is not new.

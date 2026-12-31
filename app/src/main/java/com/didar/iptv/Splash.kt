@@ -122,6 +122,6 @@ object Splash {
         fill.pivotX = 0f
         fill.scaleX = 0f
         fill.animate().scaleX(1f).setStartDelay(150).setDuration(800).start()
-        cover.animate().alpha(0f).setStartDelay(1000).setDuration(280).withEndAction { root.removeView(cover) }.start()
+        cover.animate().alpha(0f).setStartDelay(250).setDuration(150).withEndAction { root.removeView(cover) }.start()
     }
 }

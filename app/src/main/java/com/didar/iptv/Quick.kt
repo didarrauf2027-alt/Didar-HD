@@ -22,7 +22,7 @@ object Quick {
             try {
                 if (!f.exists()) return@Thread
                 val t = f.readText()
-                val l = M3u.parse(t, other)
+                val l = M3u.parseKept(a.filesDir, t, other)
                 main.post {
                     // Not over a list that came meanwhile.
                     if (!a.isDestroyed && a.original.isEmpty()) { a.setData(l); if (l.isNotEmpty()) kept = t }

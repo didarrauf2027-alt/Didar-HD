@@ -1,5 +1,9 @@
 package com.didar.iptv
 
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+
 data class Channel(
     val name: String,
     val url: String,
@@ -172,6 +176,70 @@ object M3u {
         epgUrl = guide
         contact = reach
         return out
+    }
+
+    // ---- the list already read is kept (channels.bin): while the text is the same, it is not read line by line again.
+    // Raise CACHE when Channel or parse() changes.
+    private const val CACHE = 1
+
+    @Synchronized
+    fun parseKept(dir: File, text: String, defaultGroup: String): List<Channel> {
+        val f = File(dir, "channels.bin")
+        val key = "$CACHE|${text.length}|${text.hashCode()}|$defaultGroup"
+        try {
+            DataInputStream(f.inputStream().buffered(65536)).use { i ->
+                if (i.str() == key) {
+                    val bg = i.str()
+                    val guide = i.str()
+                    val reach = LinkedHashMap<String, String>()
+                    repeat(i.readInt()) { reach[i.str()] = i.str() }
+                    val n = i.readInt()
+                    val out = ArrayList<Channel>(n)
+                    repeat(n) {
+                        out.add(Channel(i.str(), i.str(), i.str(), i.str(), i.readBoolean(), i.str(), i.str(), i.str(),
+                            List(i.readInt()) { _ -> i.str() }, i.str(), i.str(), i.str(), i.str(), i.str(),
+                            i.readBoolean(), i.readBoolean(), i.readBoolean()))
+                    }
+                    radioBg = bg
+                    epgUrl = guide
+                    contact = reach
+                    return out
+                }
+            }
+        } catch (_: Exception) {}
+
+        val out = parse(text, defaultGroup)
+        try {
+            val tmp = File(dir, "channels.tmp")
+            DataOutputStream(tmp.outputStream().buffered(65536)).use { o ->
+                o.str(key); o.str(radioBg); o.str(epgUrl)
+                o.writeInt(contact.size)
+                for ((k, v) in contact) { o.str(k); o.str(v) }
+                o.writeInt(out.size)
+                for (c in out) {
+                    o.str(c.name); o.str(c.url); o.str(c.logo); o.str(c.group)
+                    o.writeBoolean(c.radio)
+                    o.str(c.mark); o.str(c.markPos); o.str(c.markSize)
+                    o.writeInt(c.alts.size); for (a in c.alts) o.str(a)
+                    o.str(c.agent); o.str(c.referer); o.str(c.tid); o.str(c.drm); o.str(c.lic)
+                    o.writeBoolean(c.soft); o.writeBoolean(c.pin); o.writeBoolean(c.pay)
+                }
+            }
+            tmp.renameTo(f)
+        } catch (_: Exception) {}
+        return out
+    }
+
+    private fun DataOutputStream.str(s: String) {
+        val b = s.toByteArray(Charsets.UTF_8)
+        writeInt(b.size)
+        write(b)
+    }
+
+    private fun DataInputStream.str(): String {
+        val b = ByteArray(readInt())
+        readFully(b)
+        return String(b, Charsets.UTF_8)
     }
 
     // A value as it stands after a link, where its letters may be written as %20 and the like.

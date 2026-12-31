@@ -278,6 +278,7 @@ class MainActivity : PlayerScreen() {
     // The code was refused: nothing plays.
     internal fun quiet() {
         cacheFile.delete()
+        java.io.File(filesDir, "channels.bin").delete()
         playing = null
         player?.stop()
         adapter.setPlaying(null)

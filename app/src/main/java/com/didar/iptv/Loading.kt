@@ -47,7 +47,7 @@ internal fun MainActivity.load(first: Boolean = false) {
             }
             val parsed = if (first && Quick.same(text)) null else {
                 cacheFile.writeText(text)
-                M3u.parse(text, getString(R.string.other_group))
+                M3u.parseKept(filesDir, text, getString(R.string.other_group))
             }
             runOnUiThread {
                 if (parsed != null) setData(parsed)
