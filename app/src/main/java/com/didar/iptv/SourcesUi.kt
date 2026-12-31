@@ -49,5 +49,6 @@ private fun SettingsScreen.form(type: String, name: String, hints: List<String>)
             }
         }
         .setNegativeButton("پاشگەزبوونەوە", null)
+        .setNeutralButton("📱 QR") { _, _ -> SourceQr.show(this@form, type) }
         .show()
 }
